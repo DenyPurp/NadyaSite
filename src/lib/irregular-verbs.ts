@@ -1,0 +1,155 @@
+/**
+ * Standard school / exam irregular verbs (base · past · past participle · RU).
+ * Pedagogical “complete” set — common teaching list, not obscure archaic forms.
+ */
+
+export type IrregularVerb = {
+  id: string;
+  base: string;
+  past: string;
+  pastParticiple: string;
+  ru: string;
+};
+
+export const IRREGULAR_VERBS: readonly IrregularVerb[] = [
+  { id: "be", base: "be", past: "was / were", pastParticiple: "been", ru: "быть" },
+  { id: "become", base: "become", past: "became", pastParticiple: "become", ru: "становиться" },
+  { id: "begin", base: "begin", past: "began", pastParticiple: "begun", ru: "начинать" },
+  { id: "break", base: "break", past: "broke", pastParticiple: "broken", ru: "ломать" },
+  { id: "bring", base: "bring", past: "brought", pastParticiple: "brought", ru: "приносить" },
+  { id: "build", base: "build", past: "built", pastParticiple: "built", ru: "строить" },
+  { id: "buy", base: "buy", past: "bought", pastParticiple: "bought", ru: "покупать" },
+  { id: "catch", base: "catch", past: "caught", pastParticiple: "caught", ru: "ловить" },
+  { id: "choose", base: "choose", past: "chose", pastParticiple: "chosen", ru: "выбирать" },
+  { id: "come", base: "come", past: "came", pastParticiple: "come", ru: "приходить" },
+  { id: "cost", base: "cost", past: "cost", pastParticiple: "cost", ru: "стоить" },
+  { id: "cut", base: "cut", past: "cut", pastParticiple: "cut", ru: "резать" },
+  { id: "do", base: "do", past: "did", pastParticiple: "done", ru: "делать" },
+  { id: "draw", base: "draw", past: "drew", pastParticiple: "drawn", ru: "рисовать / тянуть" },
+  { id: "drink", base: "drink", past: "drank", pastParticiple: "drunk", ru: "пить" },
+  { id: "drive", base: "drive", past: "drove", pastParticiple: "driven", ru: "водить" },
+  { id: "eat", base: "eat", past: "ate", pastParticiple: "eaten", ru: "есть" },
+  { id: "fall", base: "fall", past: "fell", pastParticiple: "fallen", ru: "падать" },
+  { id: "feel", base: "feel", past: "felt", pastParticiple: "felt", ru: "чувствовать" },
+  { id: "fight", base: "fight", past: "fought", pastParticiple: "fought", ru: "драться / бороться" },
+  { id: "find", base: "find", past: "found", pastParticiple: "found", ru: "находить" },
+  { id: "fly", base: "fly", past: "flew", pastParticiple: "flown", ru: "летать" },
+  { id: "forget", base: "forget", past: "forgot", pastParticiple: "forgotten", ru: "забывать" },
+  { id: "forgive", base: "forgive", past: "forgave", pastParticiple: "forgiven", ru: "прощать" },
+  { id: "freeze", base: "freeze", past: "froze", pastParticiple: "frozen", ru: "замерзать" },
+  { id: "get", base: "get", past: "got", pastParticiple: "got / gotten", ru: "получать / становиться" },
+  { id: "give", base: "give", past: "gave", pastParticiple: "given", ru: "давать" },
+  { id: "go", base: "go", past: "went", pastParticiple: "gone", ru: "идти / ехать" },
+  { id: "grow", base: "grow", past: "grew", pastParticiple: "grown", ru: "расти" },
+  { id: "hang", base: "hang", past: "hung", pastParticiple: "hung", ru: "вешать / висеть" },
+  { id: "have", base: "have", past: "had", pastParticiple: "had", ru: "иметь" },
+  { id: "hear", base: "hear", past: "heard", pastParticiple: "heard", ru: "слышать" },
+  { id: "hide", base: "hide", past: "hid", pastParticiple: "hidden", ru: "прятать" },
+  { id: "hit", base: "hit", past: "hit", pastParticiple: "hit", ru: "ударять" },
+  { id: "hold", base: "hold", past: "held", pastParticiple: "held", ru: "держать" },
+  { id: "hurt", base: "hurt", past: "hurt", pastParticiple: "hurt", ru: "причинять боль" },
+  { id: "keep", base: "keep", past: "kept", pastParticiple: "kept", ru: "хранить / продолжать" },
+  { id: "know", base: "know", past: "knew", pastParticiple: "known", ru: "знать" },
+  { id: "lay", base: "lay", past: "laid", pastParticiple: "laid", ru: "класть" },
+  { id: "lead", base: "lead", past: "led", pastParticiple: "led", ru: "вести" },
+  { id: "learn", base: "learn", past: "learnt / learned", pastParticiple: "learnt / learned", ru: "учить(ся)" },
+  { id: "leave", base: "leave", past: "left", pastParticiple: "left", ru: "оставлять / уходить" },
+  { id: "lend", base: "lend", past: "lent", pastParticiple: "lent", ru: "одалживать" },
+  { id: "let", base: "let", past: "let", pastParticiple: "let", ru: "позволять" },
+  { id: "lie", base: "lie", past: "lay", pastParticiple: "lain", ru: "лежать" },
+  { id: "light", base: "light", past: "lit / lighted", pastParticiple: "lit / lighted", ru: "зажигать" },
+  { id: "lose", base: "lose", past: "lost", pastParticiple: "lost", ru: "терять" },
+  { id: "make", base: "make", past: "made", pastParticiple: "made", ru: "делать / создавать" },
+  { id: "mean", base: "mean", past: "meant", pastParticiple: "meant", ru: "означать" },
+  { id: "meet", base: "meet", past: "met", pastParticiple: "met", ru: "встречать" },
+  { id: "pay", base: "pay", past: "paid", pastParticiple: "paid", ru: "платить" },
+  { id: "put", base: "put", past: "put", pastParticiple: "put", ru: "класть / ставить" },
+  { id: "read", base: "read", past: "read", pastParticiple: "read", ru: "читать" },
+  { id: "ride", base: "ride", past: "rode", pastParticiple: "ridden", ru: "ездить верхом" },
+  { id: "ring", base: "ring", past: "rang", pastParticiple: "rung", ru: "звонить" },
+  { id: "rise", base: "rise", past: "rose", pastParticiple: "risen", ru: "подниматься" },
+  { id: "run", base: "run", past: "ran", pastParticiple: "run", ru: "бежать" },
+  { id: "say", base: "say", past: "said", pastParticiple: "said", ru: "говорить / сказать" },
+  { id: "see", base: "see", past: "saw", pastParticiple: "seen", ru: "видеть" },
+  { id: "sell", base: "sell", past: "sold", pastParticiple: "sold", ru: "продавать" },
+  { id: "send", base: "send", past: "sent", pastParticiple: "sent", ru: "посылать" },
+  { id: "set", base: "set", past: "set", pastParticiple: "set", ru: "устанавливать" },
+  { id: "shake", base: "shake", past: "shook", pastParticiple: "shaken", ru: "трясти" },
+  { id: "shine", base: "shine", past: "shone", pastParticiple: "shone", ru: "светить" },
+  { id: "shoot", base: "shoot", past: "shot", pastParticiple: "shot", ru: "стрелять" },
+  { id: "show", base: "show", past: "showed", pastParticiple: "shown / showed", ru: "показывать" },
+  { id: "shut", base: "shut", past: "shut", pastParticiple: "shut", ru: "закрывать" },
+  { id: "sing", base: "sing", past: "sang", pastParticiple: "sung", ru: "петь" },
+  { id: "sink", base: "sink", past: "sank", pastParticiple: "sunk", ru: "тонуть" },
+  { id: "sit", base: "sit", past: "sat", pastParticiple: "sat", ru: "сидеть" },
+  { id: "sleep", base: "sleep", past: "slept", pastParticiple: "slept", ru: "спать" },
+  { id: "smell", base: "smell", past: "smelt / smelled", pastParticiple: "smelt / smelled", ru: "нюхать / пахнуть" },
+  { id: "speak", base: "speak", past: "spoke", pastParticiple: "spoken", ru: "говорить" },
+  { id: "spell", base: "spell", past: "spelt / spelled", pastParticiple: "spelt / spelled", ru: "писать по буквам" },
+  { id: "spend", base: "spend", past: "spent", pastParticiple: "spent", ru: "тратить" },
+  { id: "spill", base: "spill", past: "spilt / spilled", pastParticiple: "spilt / spilled", ru: "проливать" },
+  { id: "stand", base: "stand", past: "stood", pastParticiple: "stood", ru: "стоять" },
+  { id: "steal", base: "steal", past: "stole", pastParticiple: "stolen", ru: "красть" },
+  { id: "stick", base: "stick", past: "stuck", pastParticiple: "stuck", ru: "приклеивать / застревать" },
+  { id: "sting", base: "sting", past: "stung", pastParticiple: "stung", ru: "жалить" },
+  { id: "swim", base: "swim", past: "swam", pastParticiple: "swum", ru: "плавать" },
+  { id: "take", base: "take", past: "took", pastParticiple: "taken", ru: "брать" },
+  { id: "teach", base: "teach", past: "taught", pastParticiple: "taught", ru: "учить (кого-то)" },
+  { id: "tear", base: "tear", past: "tore", pastParticiple: "torn", ru: "рвать" },
+  { id: "tell", base: "tell", past: "told", pastParticiple: "told", ru: "рассказывать" },
+  { id: "think", base: "think", past: "thought", pastParticiple: "thought", ru: "думать" },
+  { id: "throw", base: "throw", past: "threw", pastParticiple: "thrown", ru: "бросать" },
+  { id: "understand", base: "understand", past: "understood", pastParticiple: "understood", ru: "понимать" },
+  { id: "wake", base: "wake", past: "woke", pastParticiple: "woken", ru: "просыпаться" },
+  { id: "wear", base: "wear", past: "wore", pastParticiple: "worn", ru: "носить (одежду)" },
+  { id: "win", base: "win", past: "won", pastParticiple: "won", ru: "побеждать" },
+  { id: "write", base: "write", past: "wrote", pastParticiple: "written", ru: "писать" },
+  { id: "beat", base: "beat", past: "beat", pastParticiple: "beaten", ru: "бить / побеждать" },
+  { id: "bend", base: "bend", past: "bent", pastParticiple: "bent", ru: "сгибать" },
+  { id: "bet", base: "bet", past: "bet", pastParticiple: "bet", ru: "держать пари" },
+  { id: "bite", base: "bite", past: "bit", pastParticiple: "bitten", ru: "кусать" },
+  { id: "blow", base: "blow", past: "blew", pastParticiple: "blown", ru: "дуть" },
+  { id: "burn", base: "burn", past: "burnt / burned", pastParticiple: "burnt / burned", ru: "жечь / гореть" },
+  { id: "burst", base: "burst", past: "burst", pastParticiple: "burst", ru: "лопаться" },
+  { id: "deal", base: "deal", past: "dealt", pastParticiple: "dealt", ru: "иметь дело / раздавать" },
+  { id: "dig", base: "dig", past: "dug", pastParticiple: "dug", ru: "копать" },
+  { id: "dream", base: "dream", past: "dreamt / dreamed", pastParticiple: "dreamt / dreamed", ru: "мечтать / видеть сон" },
+  { id: "feed", base: "feed", past: "fed", pastParticiple: "fed", ru: "кормить" },
+  { id: "forbid", base: "forbid", past: "forbade", pastParticiple: "forbidden", ru: "запрещать" },
+  { id: "kneel", base: "kneel", past: "knelt / kneeled", pastParticiple: "knelt / kneeled", ru: "становиться на колени" },
+  { id: "leap", base: "leap", past: "leapt / leaped", pastParticiple: "leapt / leaped", ru: "прыгать" },
+  { id: "prove", base: "prove", past: "proved", pastParticiple: "proven / proved", ru: "доказывать" },
+  { id: "quit", base: "quit", past: "quit", pastParticiple: "quit", ru: "бросать / уходить" },
+  { id: "seek", base: "seek", past: "sought", pastParticiple: "sought", ru: "искать" },
+  { id: "sew", base: "sew", past: "sewed", pastParticiple: "sewn / sewed", ru: "шить" },
+  { id: "slide", base: "slide", past: "slid", pastParticiple: "slid", ru: "скользить" },
+  { id: "sow", base: "sow", past: "sowed", pastParticiple: "sown / sowed", ru: "сеять" },
+  { id: "speed", base: "speed", past: "sped / speeded", pastParticiple: "sped / speeded", ru: "мчаться" },
+  { id: "spin", base: "spin", past: "spun", pastParticiple: "spun", ru: "крутить(ся)" },
+  { id: "spit", base: "spit", past: "spat / spit", pastParticiple: "spat / spit", ru: "плевать" },
+  { id: "split", base: "split", past: "split", pastParticiple: "split", ru: "раскалывать" },
+  { id: "spread", base: "spread", past: "spread", pastParticiple: "spread", ru: "распространять" },
+  { id: "spring", base: "spring", past: "sprang", pastParticiple: "sprung", ru: "прыгать / возникать" },
+  { id: "strike", base: "strike", past: "struck", pastParticiple: "struck / stricken", ru: "ударять" },
+  { id: "swear", base: "swear", past: "swore", pastParticiple: "sworn", ru: "клясться / ругаться" },
+  { id: "sweep", base: "sweep", past: "swept", pastParticiple: "swept", ru: "подметать" },
+  { id: "swing", base: "swing", past: "swung", pastParticiple: "swung", ru: "качать(ся)" },
+  { id: "weep", base: "weep", past: "wept", pastParticiple: "wept", ru: "плакать" },
+  { id: "wet", base: "wet", past: "wet / wetted", pastParticiple: "wet / wetted", ru: "мочить" },
+  { id: "wind", base: "wind", past: "wound", pastParticiple: "wound", ru: "заводить / виться" },
+] as const;
+
+export const IRREGULAR_VERB_COUNT = IRREGULAR_VERBS.length;
+
+export function shuffleInPlace<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+export function pickRandomVerbs(count: number): IrregularVerb[] {
+  const pool = shuffleInPlace([...IRREGULAR_VERBS]);
+  return pool.slice(0, Math.min(count, pool.length));
+}
