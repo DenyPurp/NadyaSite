@@ -51,6 +51,11 @@ export const authConfig = {
         return Response.redirect(new URL("/", request.nextUrl));
       }
 
+      const isPractice = pathname.startsWith("/practice");
+      if (isPractice && role !== "STUDENT") {
+        return Response.redirect(new URL("/admin", request.nextUrl));
+      }
+
       if (!isAdmin && pathname === "/" && role === "TEACHER") {
         return Response.redirect(new URL("/admin", request.nextUrl));
       }

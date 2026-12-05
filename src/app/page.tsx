@@ -7,6 +7,7 @@ import { AssignmentReserve } from "@/components/assignment-reserve";
 import { GoalsList } from "@/components/goals-list";
 import { HomeworkList } from "@/components/homework-list";
 import { LogoutButton } from "@/components/logout-button";
+import { PracticePanel } from "@/components/practice-panel";
 import { SeasonSwitcher } from "@/components/season-switcher";
 import { StudentCalendar } from "@/components/student-calendar";
 import { WishWordRoll } from "@/components/wish-word-roll";
@@ -59,7 +60,10 @@ async function StudentHome() {
 
       <div className="dash-bottom">
         <GoalsList goals={goals} />
-        <AssignmentReserve />
+        <div className="dash-bottom-side">
+          <PracticePanel />
+          <AssignmentReserve />
+        </div>
       </div>
     </div>
   );

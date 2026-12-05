@@ -1033,6 +1033,516 @@ button.calendar-cell:not(:disabled):hover {
   border-top: 1.5px dashed color-mix(in srgb, var(--vine) 75%, transparent);
 }
 
+.dash-bottom-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+  min-width: 0;
+}
+
+.dash-practice {
+  gap: 0.85rem;
+}
+
+.practice-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0.35rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 70%, var(--ink));
+  background: color-mix(in srgb, var(--paper) 82%, white);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 650;
+  font-size: 1rem;
+  line-height: 1.3;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.practice-link:hover {
+  border-color: var(--moss);
+  background: color-mix(in srgb, var(--paper) 70%, white);
+}
+
+.practice-link:active {
+  transform: translateY(1px);
+}
+
+.practice-link-meta {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 58%, transparent);
+}
+
+.practice-bar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  min-width: 0;
+}
+
+.practice-back {
+  font-weight: 650;
+  color: var(--midnight-green);
+  text-decoration: none;
+}
+
+.practice-back:hover {
+  color: var(--dark-green);
+}
+
+/* ——— Irregular verbs practice ——— */
+
+.verbs-game {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.1rem, 2.5vw, 1.6rem);
+  padding-bottom: clamp(1.5rem, 4vw, 2.75rem);
+  animation: rise-in 0.65s ease-out both;
+}
+
+.verbs-game-head {
+  max-width: 34rem;
+}
+
+.verbs-game-title {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.85rem, 4.5vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.verbs-game-lead {
+  margin: 0.55rem 0 0;
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+  max-width: 38ch;
+}
+
+.verbs-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.verbs-mode-tab,
+.verbs-action,
+.verbs-chip,
+.verbs-quiz-choice {
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  border-radius: 0.35rem;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.verbs-mode-tab {
+  padding: 0.55rem 0.95rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 65%, transparent);
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+}
+
+.verbs-mode-tab:hover {
+  border-color: var(--moss);
+  color: var(--ink);
+}
+
+.verbs-mode-tab.is-active {
+  border-color: var(--dark-green);
+  background: var(--dark-green);
+  color: var(--beige);
+}
+
+.verbs-cards,
+.verbs-match,
+.verbs-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.verbs-cards-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+}
+
+.verbs-progress {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.verbs-action {
+  padding: 0.55rem 0.95rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 75%, var(--ink));
+  background: color-mix(in srgb, var(--paper) 80%, white);
+  color: var(--ink);
+}
+
+.verbs-action:hover:not(:disabled) {
+  border-color: var(--moss);
+}
+
+.verbs-action:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.verbs-action--solid {
+  border-color: var(--dark-green);
+  background: var(--dark-green);
+  color: var(--beige);
+}
+
+.verbs-action--solid:hover:not(:disabled) {
+  border-color: var(--midnight-green);
+  background: var(--midnight-green);
+}
+
+.verbs-action:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.verbs-chip {
+  padding: 0.4rem 0.75rem;
+  border: 1.5px dashed color-mix(in srgb, var(--vine) 80%, var(--ink));
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  font-size: 0.9rem;
+}
+
+.verbs-chip:hover {
+  border-style: solid;
+  border-color: var(--moss);
+  color: var(--ink);
+}
+
+.verbs-chip.is-active {
+  border-style: solid;
+  border-color: var(--midnight-green);
+  background: color-mix(in srgb, var(--midnight-green) 12%, var(--paper));
+  color: var(--ink);
+}
+
+.verbs-match-sizes,
+.verbs-quiz-input-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.verbs-flip {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: clamp(14rem, 42vw, 17.5rem);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  perspective: 1200px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.verbs-flip-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: inherit;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.verbs-flip.is-flipped .verbs-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.verbs-flip-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: clamp(1.25rem, 4vw, 1.85rem);
+  border-radius: 0.45rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 55%, transparent);
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--paper) 92%, white) 0%,
+      color-mix(in srgb, var(--paper) 86%, var(--moss)) 100%
+    );
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  text-align: left;
+  box-shadow: 0 0.65rem 1.5rem color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.verbs-flip-back {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--paper) 90%, white) 0%,
+      color-mix(in srgb, var(--paper) 84%, var(--midnight-green)) 100%
+    );
+}
+
+.verbs-flip-kicker,
+.verbs-flip-label {
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.verbs-flip-main {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(2.2rem, 7vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--dark-green);
+}
+
+.verbs-flip-hint {
+  margin-top: 0.35rem;
+  font-size: 0.92rem;
+  color: color-mix(in srgb, var(--ink) 52%, transparent);
+}
+
+.verbs-flip-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.55rem 0.85rem;
+  align-items: baseline;
+}
+
+.verbs-flip-value {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.2rem, 3.2vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.verbs-flip-row--ru .verbs-flip-value {
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: clamp(1.05rem, 2.6vw, 1.25rem);
+  font-weight: 650;
+  color: var(--midnight-green);
+}
+
+.verbs-cards-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: flex-end;
+}
+
+.verbs-match-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.verbs-match-tile {
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.35rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 70%, transparent);
+  background: color-mix(in srgb, var(--paper) 88%, white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.18s ease,
+    opacity 0.2s ease;
+}
+
+.verbs-match-tile.is-en {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.98rem;
+}
+
+.verbs-match-tile.is-ru {
+  color: var(--midnight-green);
+}
+
+.verbs-match-tile:hover:not(:disabled) {
+  border-color: var(--moss);
+}
+
+.verbs-match-tile.is-selected {
+  border-color: var(--midnight-green);
+  background: color-mix(in srgb, var(--midnight-green) 14%, var(--paper));
+  transform: translateY(-1px);
+}
+
+.verbs-match-tile.is-wrong {
+  border-color: var(--rosy-brown);
+  background: color-mix(in srgb, var(--rosy-brown) 18%, var(--paper));
+  animation: verbs-shake 0.45s ease;
+}
+
+.verbs-match-tile.is-matched {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.verbs-match-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 1.25rem 0.15rem 0.35rem;
+  animation: rise-in 0.45s ease-out both;
+}
+
+.verbs-match-done-title {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.35rem, 3vw, 1.7rem);
+  font-weight: 700;
+}
+
+.verbs-match-done-copy {
+  margin: 0 0 0.35rem;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.verbs-quiz-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.15rem 0;
+}
+
+.verbs-quiz-question {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.25rem, 3.2vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.verbs-quiz-forms {
+  margin: 0;
+  font-size: 0.98rem;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+.verbs-quiz-choices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.verbs-quiz-choice {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 70%, transparent);
+  background: color-mix(in srgb, var(--paper) 86%, white);
+  color: var(--ink);
+  text-align: left;
+  font-size: 1rem;
+}
+
+.verbs-quiz-choice:hover:not(:disabled) {
+  border-color: var(--moss);
+}
+
+.verbs-quiz-choice:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.verbs-quiz-type {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-width: 28rem;
+}
+
+.verbs-quiz-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.35rem;
+  animation: rise-in 0.35s ease-out both;
+}
+
+.verbs-quiz-feedback p {
+  margin: 0;
+  flex: 1 1 12rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.verbs-quiz-feedback.is-ok {
+  background: color-mix(in srgb, var(--moss) 18%, var(--paper));
+  border: 1.5px solid color-mix(in srgb, var(--moss) 55%, transparent);
+}
+
+.verbs-quiz-feedback.is-bad {
+  background: color-mix(in srgb, var(--rosy-brown) 16%, var(--paper));
+  border: 1.5px solid color-mix(in srgb, var(--rosy-brown) 55%, transparent);
+}
+
+@keyframes verbs-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-0.35rem);
+  }
+  75% {
+    transform: translateX(0.35rem);
+  }
+}
+
 .season-switcher {
   display: inline-flex;
   align-items: center;
@@ -1410,7 +1920,10 @@ button.calendar-cell:not(:disabled):hover {
   .dash-wish,
   .goal-bar-fill,
   .calendar-grid--motion,
-  .lesson-panel--open {
+  .lesson-panel--open,
+  .verbs-game,
+  .verbs-match-done,
+  .verbs-quiz-feedback {
     animation: none;
   }
 
@@ -1426,6 +1939,29 @@ button.calendar-cell:not(:disabled):hover {
   .login-submit:active:not(:disabled) {
     transform: none;
   }
+
+  .verbs-flip-inner,
+  .verbs-match-tile,
+  .practice-link,
+  .verbs-action {
+    transition: none;
+  }
+
+  .verbs-flip.is-flipped .verbs-flip-inner {
+    transform: none;
+  }
+
+  .verbs-flip.is-flipped .verbs-flip-front {
+    display: none;
+  }
+
+  .verbs-flip.is-flipped .verbs-flip-back {
+    transform: none;
+  }
+
+  .verbs-match-tile.is-wrong {
+    animation: none;
+  }
 }
 
 @media (max-width: 860px) {
@@ -1433,6 +1969,15 @@ button.calendar-cell:not(:disabled):hover {
   .dash-bottom,
   .admin-grid {
     grid-template-columns: 1fr;
+  }
+
+  .verbs-match-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .verbs-flip-row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
   }
 
   /* Keep lesson panel beside calendar even on narrow viewports */
