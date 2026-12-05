@@ -1,43 +1,58 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import { Auth, raw, skipCSRFCheck } from "@auth/core";
+import type { NextAuthConfig } from "next-auth";
 import { compare } from "bcryptjs";
+import { cookies, headers } from "next/headers";
 import type { Role } from "@prisma/client";
 import { authConfig } from "@/auth.config";
 import { prisma } from "@/lib/prisma";
 
 /**
- * Prefer AUTH_URL protocol for secure-cookie policy.
- *
- * next-auth's Server Action `signIn` builds a synthetic URL via createActionURL.
- * On some Next.js 16 setups, Server Action headers omit `x-forwarded-proto`, and
- * Auth.js falls back to `https`. That flips on `__Secure-` cookies for an HTTP
- * origin — the browser never stores/sends them, and login fails with a non-
- * CredentialsSignin AuthError (often masked as Configuration / CallbackRouteError).
- *
- * Pinning useSecureCookies from AUTH_URL (http → false) keeps local cookies
- * writable even when that protocol detection is wrong.
+ * Secure-cookie policy from AUTH_URL. Default **false** when unset so local
+ * HTTP (Windows localhost:3000) never emits `__Secure-` cookies if Server Action
+ * headers omit x-forwarded-proto and Auth.js would otherwise assume https.
  */
-function resolveUseSecureCookies(): boolean | undefined {
+function resolveUseSecureCookies(): boolean {
   const authUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
   if (authUrl) {
     try {
       return new URL(authUrl).protocol === "https:";
     } catch {
-      return undefined;
+      return false;
     }
   }
-  if (process.env.NODE_ENV !== "production") {
-    return false;
-  }
-  return undefined;
+  return false;
 }
 
-const useSecureCookies = resolveUseSecureCookies();
+/** Origin for synthetic Auth.js requests — never default localhost to https. */
+export function resolveAuthOrigin(headerList: Headers): string {
+  const authUrl = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
+  if (authUrl) {
+    try {
+      return new URL(authUrl).origin;
+    } catch {
+      /* fall through */
+    }
+  }
+  const host =
+    headerList.get("x-forwarded-host") ??
+    headerList.get("host") ??
+    "localhost:3000";
+  const isLocal =
+    host.startsWith("localhost") ||
+    host.startsWith("127.0.0.1") ||
+    host.startsWith("[::1]");
+  const proto =
+    headerList.get("x-forwarded-proto")?.split(",")[0]?.trim() ??
+    (isLocal ? "http" : "https");
+  return `${proto}://${host}`;
+}
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const authOptions = {
   ...authConfig,
   secret: process.env.AUTH_SECRET,
-  ...(useSecureCookies === undefined ? {} : { useSecureCookies }),
+  useSecureCookies: resolveUseSecureCookies(),
   providers: [
     Credentials({
       name: "Credentials",
@@ -79,8 +94,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             name: user.displayName,
           };
         } catch (error) {
-          // Unexpected DB / runtime failures become CallbackRouteError (not
-          // CredentialsSignin) — surface them in server logs for diagnosis.
           console.error("[auth] authorize failed", error);
           throw error;
         }
@@ -88,7 +101,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   session: {
-    strategy: "jwt",
+    strategy: "jwt" as const,
   },
   callbacks: {
     ...authConfig.callbacks,
@@ -109,4 +122,58 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
   },
-});
+} satisfies NextAuthConfig;
+
+export const { handlers, auth, signIn, signOut } = NextAuth(authOptions);
+
+/**
+ * Credentials login that bypasses next-auth's Server Action `signIn()`.
+ *
+ * That helper builds a synthetic URL via createActionURL and can assume https
+ * when x-forwarded-proto is missing (Next 16 + Turbopack), which breaks cookies
+ * on http://localhost:3000. We build the callback URL from AUTH_URL / host with
+ * an explicit localhost→http rule, then call Auth() + cookies().set ourselves.
+ */
+export async function establishCredentialsSession(
+  login: string,
+  password: string,
+): Promise<string> {
+  const incoming = await headers();
+  const headerBag = new Headers(incoming);
+  headerBag.delete("content-length");
+  headerBag.delete("transfer-encoding");
+  headerBag.set("Content-Type", "application/x-www-form-urlencoded");
+
+  const origin = resolveAuthOrigin(headerBag);
+  const callbackUrl = `${origin}/`;
+  const url = `${origin}/api/auth/callback/credentials`;
+  const body = new URLSearchParams({ login, password, callbackUrl });
+  const req = new Request(url, { method: "POST", headers: headerBag, body });
+
+  const res = await Auth(req, {
+    ...authOptions,
+    raw,
+    skipCSRFCheck,
+  });
+
+  // assertConfig failures return a Response instead of throwing under raw.
+  if (res instanceof Response) {
+    const text = await res.text().catch(() => "");
+    throw new Error(
+      `AuthConfigResponse ${res.status}${text ? `: ${text.slice(0, 200)}` : ""}`,
+    );
+  }
+
+  const cookieJar = await cookies();
+  for (const c of res.cookies ?? []) {
+    cookieJar.set(c.name, c.value, c.options);
+  }
+
+  const redirectTo = res.redirect ?? "/";
+  try {
+    const path = new URL(redirectTo, origin).pathname || "/";
+    return path;
+  } catch {
+    return "/";
+  }
+}

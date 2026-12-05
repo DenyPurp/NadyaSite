@@ -115,13 +115,9 @@ export async function readSeasonOverride(): Promise<Season | null> {
 }
 
 /**
- * Request-time season for Server Components.
- * Awaits `connection()` so `new Date()` is not evaluated during prerender.
- * Optional cookie override powers the temporary season switcher (dev/test).
- *
- * Must not throw if `cookies()` hits the Next.js post-action invariant — the
- * root layout's SeasonShell runs after login/logout and would otherwise blank
- * the app (or look like a failed login).
+ * Season for dashboard controls (switcher). May read the override cookie.
+ * Root layout must use `getNaturalSeason()` instead — never cookies on the
+ * critical shell path after login Server Actions.
  */
 export async function getCurrentSeason(): Promise<Season> {
   await connection();
