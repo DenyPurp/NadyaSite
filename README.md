@@ -27,7 +27,8 @@ npm run dev
 |---|---|---|
 | `DATABASE_URL` | Postgres connection string | Neon / локальный Postgres / другой хостинг. Формат: `postgresql://USER:PASSWORD@HOST:PORT/DB` |
 | `AUTH_SECRET` | Секрет сессий Auth.js | Сгенерировать: `openssl rand -base64 32` |
-| `AUTH_URL` | Базовый URL приложения | Для локали оставьте `http://localhost:3000` |
+| `AUTH_URL` | Базовый URL приложения | Для локали: `http://localhost:3000` (именно `http`, не `https`) |
+| `AUTH_TRUST_HOST` | Доверять Host / X-Forwarded-* | Опционально; в коде уже `trustHost: true`. Нужен для `next start`, если `AUTH_URL` не задан |
 
 Без `DATABASE_URL` можно установить зависимости и собрать проект (`npm install`, `npm run build`) — клиент Prisma генерируется без живой БД. `migrate deploy` и `db seed` нужны только когда Postgres доступен.
 
