@@ -1,12 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { loginAction, type LoginState } from "@/app/actions/auth";
 
 const initialState: LoginState = {};
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
+
+  useEffect(() => {
+    if (!state.redirectTo) return;
+    // Full reload so the next document request carries the new session cookie
+    // and does not re-enter the broken post-Server-Action cookies() path.
+    window.location.assign(state.redirectTo);
+  }, [state.redirectTo]);
+
+  const navigating = Boolean(state.redirectTo);
 
   return (
     <form action={formAction} className="login-form" noValidate>
@@ -19,7 +28,7 @@ export function LoginForm() {
           autoComplete="username"
           required
           autoFocus
-          disabled={pending}
+          disabled={pending || navigating}
         />
       </div>
       <div className="field">
@@ -30,7 +39,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          disabled={pending}
+          disabled={pending || navigating}
         />
       </div>
       {state.error ? (
@@ -38,8 +47,12 @@ export function LoginForm() {
           {state.error}
         </p>
       ) : null}
-      <button type="submit" className="login-submit" disabled={pending}>
-        {pending ? "Входим…" : "Войти"}
+      <button
+        type="submit"
+        className="login-submit"
+        disabled={pending || navigating}
+      >
+        {pending || navigating ? "Входим…" : "Войти"}
       </button>
     </form>
   );

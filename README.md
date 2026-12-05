@@ -29,7 +29,7 @@ npm run dev
 | `AUTH_SECRET` | Секрет сессий Auth.js | Сгенерировать: `openssl rand -base64 32` |
 | `AUTH_URL` | Базовый URL приложения | Для локали: `http://localhost:3000` (именно `http`, не `https`) |
 | `AUTH_TRUST_HOST` | Доверять Host / X-Forwarded-* | Опционально; в коде уже `trustHost: true`. Нужен для `next start`, если `AUTH_URL` не задан |
-| `AUTH_DEBUG` | Показать `error.type` на форме входа | Опционально: `1` — удобно на Windows, если в `.env` случайно стоит `NODE_ENV=production` |
+| `AUTH_DEBUG` | Детали ошибки на форме входа | По умолчанию тип ошибки виден; `AUTH_DEBUG=0` скрывает |
 
 **Windows / localhost:3000 checklist**
 
@@ -43,7 +43,7 @@ AUTH_URL=http://localhost:3000
 - `AUTH_URL` — **`http://`**, не `https://`.
 - **Не** задавайте `NODE_ENV` в `.env` — это ломает диагностику логина.
 - После смены `.env` или апгрейда Next: остановите `npm run dev`, `rmdir /s /q .next` (или удалите папку `.next`), снова `npm run dev`.
-- При странной ошибке входа временно добавьте `AUTH_DEBUG=1` — на форме появится `error.type`.
+- На форме входа по умолчанию виден `error.type` (не «просто неверный пароль»). Скрыть: `AUTH_DEBUG=0`.
 
 Без `DATABASE_URL` можно установить зависимости и собрать проект (`npm install`, `npm run build`) — клиент Prisma генерируется без живой БД. `migrate deploy` и `db seed` нужны только когда Postgres доступен.
 

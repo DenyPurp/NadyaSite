@@ -1,45 +1,77 @@
 "use server";
 
 import { AuthError } from "next-auth";
-import { redirect } from "next/navigation";
-import { signIn, signOut } from "@/auth";
+import { establishCredentialsSession, signOut } from "@/auth";
 
 export type LoginState = {
   error?: string;
+  /** Set on success — client does a full navigation to avoid post-action cookies() bugs. */
+  redirectTo?: string;
 };
 
-function isNextRedirectError(error: unknown): boolean {
-  return (
+/** Duck-type AuthError — Turbopack can break `instanceof` across bundles. */
+function readAuthErrorType(error: unknown): string | null {
+  if (error instanceof AuthError) {
+    return error.type;
+  }
+  if (
     typeof error === "object" &&
     error !== null &&
-    "digest" in error &&
-    typeof (error as { digest?: unknown }).digest === "string" &&
-    (error as { digest: string }).digest.startsWith("NEXT_REDIRECT")
-  );
-}
-
-function authErrorDetail(error: AuthError): string {
-  const cause = error.cause;
-  if (cause && typeof cause === "object" && "message" in cause) {
-    const message = (cause as { message?: unknown }).message;
-    if (message != null && String(message)) {
-      return `${error.type}: ${String(message)}`;
+    "type" in error &&
+    typeof (error as { type: unknown }).type === "string"
+  ) {
+    const type = (error as { type: string }).type;
+    if (
+      type === "CredentialsSignin" ||
+      type === "CallbackRouteError" ||
+      type === "AccessDenied" ||
+      type === "Configuration" ||
+      type === "MissingSecret" ||
+      type === "UntrustedHost" ||
+      type === "MissingCSRF"
+    ) {
+      return type;
     }
   }
-  if (cause != null && String(cause)) {
-    return `${error.type}: ${String(cause)}`;
-  }
-  return error.type;
+  return null;
 }
 
-/** Auth.js config failures return the callback route URL instead of throwing. */
-function looksLikeAuthCallbackUrl(url: string): boolean {
-  try {
-    const path = url.startsWith("http") ? new URL(url).pathname : url;
-    return path.includes("/api/auth/");
-  } catch {
-    return url.includes("/api/auth/");
+function authErrorDetail(error: unknown, type: string): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "cause" in error &&
+    (error as { cause?: unknown }).cause != null
+  ) {
+    const cause = (error as { cause: unknown }).cause;
+    if (typeof cause === "object" && cause !== null && "message" in cause) {
+      const message = (cause as { message?: unknown }).message;
+      if (message != null && String(message)) {
+        return `${type}: ${String(message)}`;
+      }
+    }
+    if (typeof cause === "object" && cause !== null && "err" in cause) {
+      const err = (cause as { err?: unknown }).err;
+      if (err instanceof Error && err.message) {
+        return `${type}: ${err.message}`;
+      }
+    }
+    const asString = String(cause);
+    if (asString && asString !== "[object Object]") {
+      return `${type}: ${asString}`;
+    }
   }
+  return type;
+}
+
+/**
+ * Temporary: surface Auth.js error.type on the login form by default so Windows
+ * localhost debugging works even if NODE_ENV=production was set in .env.
+ * Set AUTH_DEBUG=0 to hide details.
+ */
+function showAuthDebug(): boolean {
+  if (process.env.AUTH_DEBUG === "0") return false;
+  return true;
 }
 
 export async function loginAction(
@@ -53,58 +85,37 @@ export async function loginAction(
     return { error: "Введите логин и пароль." };
   }
 
-  // Surface Auth.js diagnostics on localhost even if NODE_ENV was set to
-  // "production" in .env (a common Windows mistake that hides error.type).
-  const showAuthDebug =
-    process.env.AUTH_DEBUG === "1" || process.env.NODE_ENV !== "production";
+  const debug = showAuthDebug();
 
   if (!process.env.AUTH_SECRET) {
     return {
-      error: showAuthDebug
+      error: debug
         ? "Не удалось войти. (MissingSecret: задайте AUTH_SECRET в .env)"
         : "Не удалось войти. Попробуйте ещё раз.",
     };
   }
 
-  let result: string | undefined;
   try {
-    // redirect: false — do not follow Auth.js Location (may be https://localhost
-    // when x-forwarded-proto is missing). Relative redirect("/") below is safe;
-    // proxy.ts sends teachers to /admin.
-    //
-    // Do not call auth() here to "verify" the session: cookies set via
-    // cookies().set() in signIn are on the outgoing response and are not
-    // always visible to a subsequent auth() read in the same Server Action
-    // (especially with Cache Components / Next 16.5). That false-negative
-    // produced the generic AuthError-looking message after a successful login.
-    result = await signIn("credentials", {
-      login,
-      password,
-      redirectTo: "/",
-      redirect: false,
-    });
+    // Bypass next-auth signIn() Server Action (createActionURL https fallback).
+    await establishCredentialsSession(login, password);
   } catch (error) {
-    if (isNextRedirectError(error)) {
-      throw error;
+    const type = readAuthErrorType(error);
+    if (type === "CredentialsSignin") {
+      return { error: "Неверный логин или пароль." };
     }
-    if (error instanceof AuthError) {
-      if (error.type === "CredentialsSignin") {
-        return { error: "Неверный логин или пароль." };
-      }
-      console.error("[loginAction] AuthError", error.type, error.cause);
-      if (showAuthDebug) {
+    if (type) {
+      console.error("[loginAction] AuthError", type, error);
+      if (debug) {
         return {
-          error: `Не удалось войти. Попробуйте ещё раз. (${authErrorDetail(error)})`,
+          error: `Не удалось войти. Попробуйте ещё раз. (${authErrorDetail(error, type)})`,
         };
       }
       return { error: "Не удалось войти. Попробуйте ещё раз." };
     }
-    // Unexpected (e.g. cookies() InvariantError during a nested render): log and
-    // show a hint so the form does not look like a silent auth misconfig.
+
     console.error("[loginAction] non-AuthError", error);
-    if (showAuthDebug) {
-      const message =
-        error instanceof Error ? error.message : String(error);
+    if (debug) {
+      const message = error instanceof Error ? error.message : String(error);
       return {
         error: `Не удалось войти. Попробуйте ещё раз. (${message.slice(0, 160)})`,
       };
@@ -112,15 +123,10 @@ export async function loginAction(
     throw error;
   }
 
-  if (typeof result === "string" && looksLikeAuthCallbackUrl(result)) {
-    return {
-      error: showAuthDebug
-        ? "Не удалось войти. (конфиг Auth.js — проверьте AUTH_SECRET / AUTH_URL / trustHost)"
-        : "Не удалось войти. Попробуйте ещё раз.",
-    };
-  }
-
-  redirect("/");
+  // Full document navigation from the client — avoids rendering `/` in the
+  // same Server Action request where cookies()/auth() can hit InvariantError
+  // under Cache Components (even on Next 16.5.0 with a stale Turbopack overlay).
+  return { redirectTo: "/" };
 }
 
 export async function logoutAction() {

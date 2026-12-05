@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { moscowTodayKey } from "@/lib/moscow-time";
 import {
-  getCurrentSeason,
+  getNaturalSeason,
   seasonalBackgroundUrl,
   type Season,
 } from "@/lib/season";
@@ -17,13 +17,16 @@ function seasonShellStyle(season: Season, dayKey: string): CSSProperties {
   } as CSSProperties;
 }
 
-/** Request-time season wrapper — must sit under `<Suspense>`. */
+/**
+ * Root layout season wrapper — **natural Moscow season only**.
+ * Must not call cookies()/headers() here: after login Server Actions those APIs
+ * can throw InvariantError and blank the whole app (looks like failed login).
+ * Dev season override stays on dashboard controls via readSeasonOverride().
+ */
 export async function SeasonShell({ children }: SeasonShellProps) {
-  // getCurrentSeason already tolerates cookies() InvariantError after Server
-  // Actions; keep a last-resort fallback so the root layout never blanks.
   let season: Season;
   try {
-    season = await getCurrentSeason();
+    season = await getNaturalSeason();
   } catch {
     season = "autumn";
   }
