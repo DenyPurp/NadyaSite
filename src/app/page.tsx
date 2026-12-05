@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
-import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { AssignmentReserve } from "@/components/assignment-reserve";
 import { GoalsList } from "@/components/goals-list";
@@ -17,8 +16,7 @@ import { moscowTodayKey } from "@/lib/moscow-time";
 import {
   getCurrentSeason,
   getNaturalSeason,
-  SEASON_COOKIE,
-  isSeason,
+  readSeasonOverride,
 } from "@/lib/season";
 
 async function StudentHome() {
@@ -81,12 +79,12 @@ function HomeFallback() {
 }
 
 async function HomeControls() {
-  const [season, naturalSeason] = await Promise.all([
+  const [season, naturalSeason, override] = await Promise.all([
     getCurrentSeason(),
     getNaturalSeason(),
+    readSeasonOverride(),
   ]);
-  const cookieStore = await cookies();
-  const overridden = isSeason(cookieStore.get(SEASON_COOKIE)?.value);
+  const overridden = Boolean(override);
 
   return (
     <header className="home-bar home-bar--dash">

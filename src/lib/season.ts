@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { moscowTodayKey, partsFromDayKey } from "@/lib/moscow-time";
 
@@ -56,16 +56,77 @@ export function seasonalBackgroundUrl(
   return `/seasonal/${season}/${file}.jpg`;
 }
 
+function parseCookieHeader(
+  header: string,
+  name: string,
+): string | undefined {
+  for (const part of header.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    if (key !== name) continue;
+    return decodeURIComponent(trimmed.slice(eq + 1));
+  }
+  return undefined;
+}
+
+function isCookiesInvariantError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    message.includes("mutableCookies") ||
+    message.includes("underlying cookies object")
+  );
+}
+
+/**
+ * Read the season override without throwing when Next.js leaves cookies() in a
+ * bad post-Server-Action state (InvariantError: underlying object is neither
+ * `cookies` nor `mutableCookies`). Falls back to parsing the Cookie header.
+ * Prerender-time cookies()/headers() rejections are expected and silent.
+ */
+export async function readSeasonOverride(): Promise<Season | null> {
+  try {
+    const cookieStore = await cookies();
+    const override = cookieStore.get(SEASON_COOKIE)?.value;
+    return isSeason(override) ? override : null;
+  } catch (error) {
+    if (isCookiesInvariantError(error)) {
+      console.warn(
+        "[season] cookies() InvariantError after Server Action; trying Cookie header",
+      );
+    }
+  }
+
+  try {
+    const headerStore = await headers();
+    const raw = headerStore.get("cookie") ?? "";
+    const override = parseCookieHeader(raw, SEASON_COOKIE);
+    return isSeason(override) ? override : null;
+  } catch (error) {
+    if (isCookiesInvariantError(error)) {
+      console.warn(
+        "[season] Cookie header also hit InvariantError; using natural season",
+      );
+    }
+    return null;
+  }
+}
+
 /**
  * Request-time season for Server Components.
  * Awaits `connection()` so `new Date()` is not evaluated during prerender.
  * Optional cookie override powers the temporary season switcher (dev/test).
+ *
+ * Must not throw if `cookies()` hits the Next.js post-action invariant — the
+ * root layout's SeasonShell runs after login/logout and would otherwise blank
+ * the app (or look like a failed login).
  */
 export async function getCurrentSeason(): Promise<Season> {
   await connection();
-  const cookieStore = await cookies();
-  const override = cookieStore.get(SEASON_COOKIE)?.value;
-  if (isSeason(override)) {
+  const override = await readSeasonOverride();
+  if (override) {
     return override;
   }
   return currentSeason(new Date());

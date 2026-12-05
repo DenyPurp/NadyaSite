@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
-import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { IrregularVerbsGame } from "@/components/irregular-verbs-game";
 import { LogoutButton } from "@/components/logout-button";
@@ -10,8 +9,7 @@ import { SeasonSwitcher } from "@/components/season-switcher";
 import {
   getCurrentSeason,
   getNaturalSeason,
-  SEASON_COOKIE,
-  isSeason,
+  readSeasonOverride,
 } from "@/lib/season";
 
 async function PracticeBody() {
@@ -44,12 +42,12 @@ function PracticeFallback() {
 }
 
 async function PracticeControls() {
-  const [season, naturalSeason] = await Promise.all([
+  const [season, naturalSeason, override] = await Promise.all([
     getCurrentSeason(),
     getNaturalSeason(),
+    readSeasonOverride(),
   ]);
-  const cookieStore = await cookies();
-  const overridden = isSeason(cookieStore.get(SEASON_COOKIE)?.value);
+  const overridden = Boolean(override);
 
   return (
     <header className="home-bar home-bar--dash">

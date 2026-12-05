@@ -53,12 +53,16 @@ export async function loginAction(
     return { error: "Введите логин и пароль." };
   }
 
+  // Surface Auth.js diagnostics on localhost even if NODE_ENV was set to
+  // "production" in .env (a common Windows mistake that hides error.type).
+  const showAuthDebug =
+    process.env.AUTH_DEBUG === "1" || process.env.NODE_ENV !== "production";
+
   if (!process.env.AUTH_SECRET) {
     return {
-      error:
-        process.env.NODE_ENV !== "production"
-          ? "Не удалось войти. (MissingSecret: задайте AUTH_SECRET в .env)"
-          : "Не удалось войти. Попробуйте ещё раз.",
+      error: showAuthDebug
+        ? "Не удалось войти. (MissingSecret: задайте AUTH_SECRET в .env)"
+        : "Не удалось войти. Попробуйте ещё раз.",
     };
   }
 
@@ -87,23 +91,32 @@ export async function loginAction(
       if (error.type === "CredentialsSignin") {
         return { error: "Неверный логин или пароль." };
       }
-      if (process.env.NODE_ENV !== "production") {
-        console.error("[loginAction] AuthError", error.type, error.cause);
+      console.error("[loginAction] AuthError", error.type, error.cause);
+      if (showAuthDebug) {
         return {
           error: `Не удалось войти. Попробуйте ещё раз. (${authErrorDetail(error)})`,
         };
       }
       return { error: "Не удалось войти. Попробуйте ещё раз." };
     }
+    // Unexpected (e.g. cookies() InvariantError during a nested render): log and
+    // show a hint so the form does not look like a silent auth misconfig.
+    console.error("[loginAction] non-AuthError", error);
+    if (showAuthDebug) {
+      const message =
+        error instanceof Error ? error.message : String(error);
+      return {
+        error: `Не удалось войти. Попробуйте ещё раз. (${message.slice(0, 160)})`,
+      };
+    }
     throw error;
   }
 
   if (typeof result === "string" && looksLikeAuthCallbackUrl(result)) {
     return {
-      error:
-        process.env.NODE_ENV !== "production"
-          ? "Не удалось войти. (конфиг Auth.js — проверьте AUTH_SECRET / AUTH_URL / trustHost)"
-          : "Не удалось войти. Попробуйте ещё раз.",
+      error: showAuthDebug
+        ? "Не удалось войти. (конфиг Auth.js — проверьте AUTH_SECRET / AUTH_URL / trustHost)"
+        : "Не удалось войти. Попробуйте ещё раз.",
     };
   }
 
