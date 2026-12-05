@@ -19,7 +19,14 @@ function seasonShellStyle(season: Season, dayKey: string): CSSProperties {
 
 /** Request-time season wrapper — must sit under `<Suspense>`. */
 export async function SeasonShell({ children }: SeasonShellProps) {
-  const season = await getCurrentSeason();
+  // getCurrentSeason already tolerates cookies() InvariantError after Server
+  // Actions; keep a last-resort fallback so the root layout never blanks.
+  let season: Season;
+  try {
+    season = await getCurrentSeason();
+  } catch {
+    season = "autumn";
+  }
   const dayKey = moscowTodayKey();
   return (
     <div
