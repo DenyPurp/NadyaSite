@@ -25,7 +25,7 @@ const SEED_USERS: SeedUser[] = [
   },
   {
     login: "student1",
-    password: "student123",
+    password: "student321",
     displayName: "Анна Ученица",
     role: Role.STUDENT,
     age: 14,
@@ -33,7 +33,7 @@ const SEED_USERS: SeedUser[] = [
   },
   {
     login: "student2",
-    password: "student123",
+    password: "student321",
     displayName: "Иван Ученик",
     role: Role.STUDENT,
     age: 13,

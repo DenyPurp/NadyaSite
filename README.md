@@ -45,8 +45,8 @@ npm run dev
 | Логин | Пароль | Роль |
 |---|---|---|
 | `teacher` | `teacher123` | TEACHER |
-| `student1` | `student123` | STUDENT |
-| `student2` | `student123` | STUDENT |
+| `student1` | `student321` | STUDENT |
+| `student2` | `student321` | STUDENT |
 
 Seed идемпотентен: повторный запуск обновляет тех же пользователей по `login`.
 
