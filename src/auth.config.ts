@@ -5,8 +5,13 @@ import type { Role } from "@prisma/client";
  * Edge-safe Auth.js config (no Prisma). Used by `src/proxy.ts`.
  * Credentials + password check live in `src/auth.ts`.
  * Session/jwt here map custom claims so middleware can read `role`.
+ *
+ * `trustHost: true` — Auth.js needs this when Host / X-Forwarded-* come from
+ * the local dev server or a reverse proxy. Without it, `next start` (production)
+ * fails with UntrustedHost once AUTH_URL / AUTH_TRUST_HOST are absent.
  */
 export const authConfig = {
+  trustHost: true,
   pages: {
     signIn: "/login",
   },
