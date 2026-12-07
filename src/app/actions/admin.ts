@@ -267,13 +267,21 @@ export async function createHomeworkAction(
     return { error: "Дата в формате YYYY-MM-DD." };
   }
 
+  const student = await prisma.user.findFirst({
+    where: { id: studentId, role: Role.STUDENT },
+    select: { id: true },
+  });
+  if (!student) {
+    return { error: "Ученик не найден." };
+  }
+
   const descriptionWithFile = [description, fileUrl ? `Файл: ${fileUrl}` : ""]
     .filter(Boolean)
     .join("\n");
 
   await prisma.homework.create({
     data: {
-      studentId,
+      studentId: student.id,
       date: utcDateFromDayKey(dateKey),
       title,
       description: descriptionWithFile || null,
@@ -474,9 +482,17 @@ export async function createGoalAction(
     return { error: "Укажите ученика и цель." };
   }
 
+  const student = await prisma.user.findFirst({
+    where: { id: studentId, role: Role.STUDENT },
+    select: { id: true },
+  });
+  if (!student) {
+    return { error: "Ученик не найден." };
+  }
+
   await prisma.goal.create({
     data: {
-      studentId,
+      studentId: student.id,
       title,
       progress,
     },

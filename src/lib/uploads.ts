@@ -1,10 +1,13 @@
 import path from "node:path";
 import { Role } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { lessonDateKey, moscowTodayKey } from "@/lib/moscow-time";
+import { getStudentMaterials } from "@/lib/materials";
 
 /** Private on-disk root (not under public/ — served only via /api/uploads). */
 export const UPLOAD_STORAGE_ROOT = path.join(process.cwd(), "storage", "uploads");
 
-/** Teacher-scoped folder name — readable by any authenticated user. */
+/** Teacher-scoped folder name — materials / chest photos. */
 export const TEACHER_UPLOAD_SCOPE = "teacher";
 
 const SAFE_SEGMENT = /^[A-Za-z0-9._\-]+$/;
@@ -51,16 +54,39 @@ export function resolveUploadDiskPath(
 
 /**
  * TEACHER — any scoped upload.
- * STUDENT — own folder or teacher-shared assets (chest / materials).
+ * STUDENT — own folder always; teacher/ only when referenced by an allowed
+ * material or an open chest issue for that student.
  */
-export function canReadUpload(
+export async function canReadUpload(
   role: Role,
   userId: string,
   scope: string,
-): boolean {
+  fileName: string,
+): Promise<boolean> {
   if (role === Role.TEACHER) return true;
-  if (role === Role.STUDENT) {
-    return scope === userId || scope === TEACHER_UPLOAD_SCOPE;
+  if (role !== Role.STUDENT) return false;
+
+  if (scope === userId) return true;
+  if (scope !== TEACHER_UPLOAD_SCOPE) return false;
+
+  const url = buildUploadApiUrl(scope, fileName);
+
+  const materials = await getStudentMaterials(userId);
+  if (materials.some((m) => m.fileUrl === url)) {
+    return true;
   }
+
+  const todayKey = moscowTodayKey();
+  const chest = await prisma.assignmentIssue.findFirst({
+    where: {
+      studentId: userId,
+      photoUrl: url,
+    },
+    select: { issueDate: true },
+  });
+  if (chest && lessonDateKey(chest.issueDate) <= todayKey) {
+    return true;
+  }
+
   return false;
 }

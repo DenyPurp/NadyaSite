@@ -52,7 +52,7 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Некорректный путь." }, { status: 400 });
   }
 
-  if (!canReadUpload(role, userId, scope)) {
+  if (!(await canReadUpload(role, userId, scope, fileName))) {
     return NextResponse.json({ error: "Нет доступа." }, { status: 403 });
   }
 

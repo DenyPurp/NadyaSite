@@ -8,6 +8,10 @@ type FileDropzoneProps = {
   accept?: string;
   multiple?: boolean;
   disabled?: boolean;
+  /** Upload purpose for /api/upload binding (homework | material | chest). */
+  purpose?: "homework" | "material" | "chest";
+  /** Required when purpose is homework (student attach). */
+  homeworkId?: string;
   onUploaded?: (info: { url: string; fileName: string }) => void;
 };
 
@@ -20,6 +24,8 @@ export function FileDropzone({
   accept = DEFAULT_ACCEPT,
   multiple = false,
   disabled = false,
+  purpose,
+  homeworkId,
   onUploaded,
 }: FileDropzoneProps) {
   const inputId = useId();
@@ -33,6 +39,8 @@ export function FileDropzone({
   async function uploadFile(file: File) {
     const body = new FormData();
     body.append("file", file);
+    if (purpose) body.append("purpose", purpose);
+    if (homeworkId) body.append("homeworkId", homeworkId);
     const res = await fetch("/api/upload", {
       method: "POST",
       body,

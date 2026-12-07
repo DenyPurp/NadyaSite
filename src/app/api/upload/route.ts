@@ -4,6 +4,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import {
   UPLOAD_STORAGE_ROOT,
   buildUploadApiUrl,
@@ -83,6 +84,38 @@ export async function POST(request: Request) {
 
   const formData = await request.formData();
   const file = formData.get("file");
+  const purpose = String(formData.get("purpose") ?? "").trim();
+  const homeworkId = String(formData.get("homeworkId") ?? "").trim();
+
+  // Students may only upload attachments for their own homework.
+  if (role === Role.STUDENT) {
+    if (purpose !== "homework" || !homeworkId) {
+      return NextResponse.json(
+        { error: "Укажите задание для загрузки." },
+        { status: 400 },
+      );
+    }
+    const homework = await prisma.homework.findFirst({
+      where: { id: homeworkId, studentId: userId },
+      select: { id: true },
+    });
+    if (!homework) {
+      return NextResponse.json(
+        { error: "Задание не найдено." },
+        { status: 403 },
+      );
+    }
+  } else if (
+    purpose &&
+    purpose !== "material" &&
+    purpose !== "chest" &&
+    purpose !== "homework"
+  ) {
+    return NextResponse.json(
+      { error: "Некорректное назначение файла." },
+      { status: 400 },
+    );
+  }
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Файл не передан." }, { status: 400 });
