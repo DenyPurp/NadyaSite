@@ -478,3 +478,105 @@ export async function resetStudentPasswordAction(
     tempPassword,
   };
 }
+
+/**
+ * Enrollment rule: Homework / submissions are keyed by studentId only.
+ * Assigning or removing Enrollment never deletes HW history — the student
+ * simply loses (or gains) access to that course’s materials/lessons lists.
+ */
+export async function enrollStudentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const studentId = String(formData.get("studentId") ?? "").trim();
+  const courseId = String(formData.get("courseId") ?? "").trim();
+
+  if (!studentId || !courseId) {
+    return { error: "Укажите ученика и курс." };
+  }
+
+  const [student, course] = await Promise.all([
+    prisma.user.findFirst({
+      where: { id: studentId, role: Role.STUDENT },
+      select: { id: true, displayName: true },
+    }),
+    prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true, title: true },
+    }),
+  ]);
+
+  if (!student) {
+    return { error: "Ученик не найден." };
+  }
+  if (!course) {
+    return { error: "Курс не найден." };
+  }
+
+  try {
+    await prisma.enrollment.create({
+      data: { studentId, courseId },
+    });
+  } catch {
+    return { error: "Этот ученик уже записан на курс." };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return {
+    ok: true,
+    message: `«${student.displayName}» записан на «${course.title}».`,
+  };
+}
+
+export async function unenrollStudentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const enrollmentId = String(formData.get("enrollmentId") ?? "").trim();
+  const studentId = String(formData.get("studentId") ?? "").trim();
+  const courseId = String(formData.get("courseId") ?? "").trim();
+
+  if (!enrollmentId && (!studentId || !courseId)) {
+    return { error: "Нет записи enrollment." };
+  }
+
+  const enrollment = enrollmentId
+    ? await prisma.enrollment.findUnique({
+        where: { id: enrollmentId },
+        include: {
+          student: { select: { displayName: true } },
+          course: { select: { title: true } },
+        },
+      })
+    : await prisma.enrollment.findUnique({
+        where: {
+          studentId_courseId: { studentId, courseId },
+        },
+        include: {
+          student: { select: { displayName: true } },
+          course: { select: { title: true } },
+        },
+      });
+
+  if (!enrollment) {
+    return { error: "Запись на курс не найдена." };
+  }
+
+  await prisma.enrollment.delete({ where: { id: enrollment.id } });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return {
+    ok: true,
+    message: `«${enrollment.student.displayName}» снят с «${enrollment.course.title}». ДЗ и сдачи сохранены.`,
+  };
+}

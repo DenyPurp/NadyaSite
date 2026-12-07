@@ -1,0 +1,117 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+
+export type AdminTabId = "home" | "students" | "courses" | "homework";
+
+const TABS: { id: AdminTabId; label: string }[] = [
+  { id: "home", label: "Отчёт" },
+  { id: "students", label: "Ученики" },
+  { id: "courses", label: "Курсы и материалы" },
+  { id: "homework", label: "ДЗ" },
+];
+
+type AdminTabsProps = {
+  panels: Record<AdminTabId, ReactNode>;
+  defaultTab?: AdminTabId;
+};
+
+function readTabFromHash(): AdminTabId | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.location.hash.replace(/^#/, "");
+  if (
+    raw === "home" ||
+    raw === "students" ||
+    raw === "courses" ||
+    raw === "homework"
+  ) {
+    return raw;
+  }
+  return null;
+}
+
+export function AdminTabs({ panels, defaultTab = "home" }: AdminTabsProps) {
+  const [tab, setTab] = useState<AdminTabId>(defaultTab);
+
+  useEffect(() => {
+    const fromHash = readTabFromHash();
+    if (fromHash) setTab(fromHash);
+  }, []);
+
+  const select = useCallback((id: AdminTabId) => {
+    setTab(id);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${id}`);
+    }
+  }, []);
+
+  function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const idx = TABS.findIndex((t) => t.id === tab);
+    if (idx < 0) return;
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      const delta = event.key === "ArrowRight" ? 1 : -1;
+      const next = TABS[(idx + delta + TABS.length) % TABS.length]!;
+      select(next.id);
+      const btn = event.currentTarget.querySelector<HTMLButtonElement>(
+        `[data-tab="${next.id}"]`,
+      );
+      btn?.focus();
+    }
+  }
+
+  return (
+    <div className="admin-tabs">
+      <div
+        className="admin-tablist"
+        role="tablist"
+        aria-label="Разделы кабинета"
+        onKeyDown={onTabKeyDown}
+      >
+        {TABS.map((item) => {
+          const selected = item.id === tab;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`admin-tab-${item.id}`}
+              data-tab={item.id}
+              aria-selected={selected}
+              aria-controls={`admin-panel-${item.id}`}
+              tabIndex={selected ? 0 : -1}
+              className={
+                selected ? "admin-tab admin-tab--active" : "admin-tab"
+              }
+              onClick={() => select(item.id)}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {TABS.map((item) => {
+        const selected = item.id === tab;
+        return (
+          <div
+            key={item.id}
+            role="tabpanel"
+            id={`admin-panel-${item.id}`}
+            aria-labelledby={`admin-tab-${item.id}`}
+            hidden={!selected}
+            className="admin-tabpanel"
+          >
+            {selected ? panels[item.id] : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -9,8 +9,13 @@ import { LogoutButton } from "@/components/logout-button";
 import { PracticePanel } from "@/components/practice-panel";
 import { SeasonSwitcher } from "@/components/season-switcher";
 import { StudentCalendar } from "@/components/student-calendar";
+import { StudentCourses } from "@/components/student-courses";
 import { WishWordRoll } from "@/components/wish-word-roll";
-import { getStudentGoals, getStudentHomework } from "@/lib/dashboard";
+import {
+  getStudentCourses,
+  getStudentGoals,
+  getStudentHomework,
+} from "@/lib/dashboard";
 import { getStudentLessons } from "@/lib/lessons";
 import { moscowTodayKey } from "@/lib/moscow-time";
 import {
@@ -33,10 +38,11 @@ async function StudentHome() {
   }
 
   const todayKey = moscowTodayKey();
-  const [lessons, homework, goals] = await Promise.all([
+  const [lessons, homework, goals, courses] = await Promise.all([
     getStudentLessons(session.user.id),
     getStudentHomework(session.user.id),
     getStudentGoals(session.user.id),
+    getStudentCourses(session.user.id),
   ]);
 
   return (
@@ -49,7 +55,10 @@ async function StudentHome() {
         <div className="dash-top-cal">
           <StudentCalendar lessons={lessons} todayKey={todayKey} compact />
         </div>
-        <HomeworkList items={homework} />
+        <div className="dash-top-side">
+          <HomeworkList items={homework} />
+          <StudentCourses courses={courses} />
+        </div>
       </div>
 
       <p className="dash-wish">
