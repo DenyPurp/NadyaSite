@@ -8,12 +8,18 @@ import {
   type ReactNode,
 } from "react";
 
-export type AdminTabId = "home" | "students" | "courses" | "homework";
+export type AdminTabId =
+  | "home"
+  | "students"
+  | "courses"
+  | "lessons"
+  | "homework";
 
 const TABS: { id: AdminTabId; label: string }[] = [
   { id: "home", label: "Отчёт" },
   { id: "students", label: "Ученики" },
   { id: "courses", label: "Курсы и материалы" },
+  { id: "lessons", label: "Уроки" },
   { id: "homework", label: "ДЗ" },
 ];
 
@@ -29,6 +35,7 @@ function readTabFromHash(): AdminTabId | null {
     raw === "home" ||
     raw === "students" ||
     raw === "courses" ||
+    raw === "lessons" ||
     raw === "homework"
   ) {
     return raw;

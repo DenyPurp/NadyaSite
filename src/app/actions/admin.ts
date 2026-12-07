@@ -580,3 +580,174 @@ export async function unenrollStudentAction(
     message: `«${enrollment.student.displayName}» снят с «${enrollment.course.title}». ДЗ и сдачи сохранены.`,
   };
 }
+
+type LessonFields = {
+  studentId: string;
+  courseId: string;
+  dateKey: string;
+  topic: string;
+  notes: string;
+};
+
+function parseLessonFields(formData: FormData): LessonFields | { error: string } {
+  const studentId = String(formData.get("studentId") ?? "").trim();
+  const courseId = String(formData.get("courseId") ?? "").trim();
+  const dateKey = String(formData.get("date") ?? "").trim();
+  const topic = String(formData.get("topic") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!studentId || !courseId || !dateKey || !topic) {
+    return { error: "Укажите ученика, курс, дату и тему урока." };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    return { error: "Дата в формате YYYY-MM-DD." };
+  }
+  if (topic.length > 200) {
+    return { error: "Тема — не длиннее 200 символов." };
+  }
+
+  return { studentId, courseId, dateKey, topic, notes };
+}
+
+async function assertLessonTargets(studentId: string, courseId: string) {
+  const [student, course, enrollment] = await Promise.all([
+    prisma.user.findFirst({
+      where: { id: studentId, role: Role.STUDENT },
+      select: { id: true, displayName: true },
+    }),
+    prisma.course.findUnique({
+      where: { id: courseId },
+      select: { id: true, title: true },
+    }),
+    prisma.enrollment.findUnique({
+      where: { studentId_courseId: { studentId, courseId } },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!student) {
+    return { error: "Ученик не найден." } as const;
+  }
+  if (!course) {
+    return { error: "Курс не найден." } as const;
+  }
+  if (!enrollment) {
+    return {
+      error: "Сначала запишите ученика на этот курс (вкладка «Курсы и материалы»).",
+    } as const;
+  }
+
+  return { student, course } as const;
+}
+
+/** Personal lesson archive → student calendar (Europe/Moscow day key). */
+export async function createLessonAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const parsed = parseLessonFields(formData);
+  if ("error" in parsed) {
+    return { error: parsed.error };
+  }
+
+  const targets = await assertLessonTargets(parsed.studentId, parsed.courseId);
+  if ("error" in targets) {
+    return { error: targets.error };
+  }
+
+  await prisma.lesson.create({
+    data: {
+      studentId: parsed.studentId,
+      courseId: parsed.courseId,
+      date: utcDateFromDayKey(parsed.dateKey),
+      topic: parsed.topic,
+      notes: parsed.notes || null,
+    },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return {
+    ok: true,
+    message: `Урок «${parsed.topic}» добавлен в календарь ${targets.student.displayName}.`,
+  };
+}
+
+export async function updateLessonAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { error: "Нет id урока." };
+  }
+
+  const parsed = parseLessonFields(formData);
+  if ("error" in parsed) {
+    return { error: parsed.error };
+  }
+
+  const existing = await prisma.lesson.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) {
+    return { error: "Урок не найден." };
+  }
+
+  const targets = await assertLessonTargets(parsed.studentId, parsed.courseId);
+  if ("error" in targets) {
+    return { error: targets.error };
+  }
+
+  await prisma.lesson.update({
+    where: { id },
+    data: {
+      studentId: parsed.studentId,
+      courseId: parsed.courseId,
+      date: utcDateFromDayKey(parsed.dateKey),
+      topic: parsed.topic,
+      notes: parsed.notes || null,
+    },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, message: "Урок обновлён." };
+}
+
+export async function deleteLessonAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { error: "Нет id урока." };
+  }
+
+  const existing = await prisma.lesson.findUnique({
+    where: { id },
+    select: { id: true, topic: true },
+  });
+  if (!existing) {
+    return { error: "Урок не найден." };
+  }
+
+  await prisma.lesson.delete({ where: { id } });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, message: `Урок «${existing.topic}» удалён.` };
+}
