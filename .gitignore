@@ -42,6 +42,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# uploaded materials (keep folder)
+# uploaded materials — legacy public path (keep folder)
 /public/uploads/*
 !/public/uploads/.gitkeep
+
+# private upload storage (served via /api/uploads)
+/storage/uploads/*
+!/storage/uploads/.gitkeep

@@ -117,6 +117,8 @@ export function HomeworkSubmit({
         label={
           atLimit ? "Лимит вложений достигнут" : "Загрузить фото или файл"
         }
+        purpose="homework"
+        homeworkId={homeworkId}
         multiple
         disabled={pending || atLimit}
         onUploaded={onUploaded}

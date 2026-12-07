@@ -19,7 +19,8 @@ export type AdminTabId =
 const TABS: { id: AdminTabId; label: string }[] = [
   { id: "home", label: "Отчёт" },
   { id: "students", label: "Ученики" },
-  { id: "courses", label: "Курсы и материалы" },
+  // Short label so six tabs fit a phone strip; panel title still says materials.
+  { id: "courses", label: "Курсы" },
   { id: "lessons", label: "Уроки" },
   { id: "homework", label: "ДЗ" },
   { id: "goals", label: "Цели" },

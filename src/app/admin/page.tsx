@@ -528,7 +528,10 @@ async function AdminBody() {
             <label htmlFor="mat-content">Содержание</label>
             <textarea id="mat-content" name="content" rows={3} />
           </div>
-          <FileDropzone label="Файл материала (перетащите или выберите)" />
+          <FileDropzone
+            label="Файл материала (перетащите или выберите)"
+            purpose="material"
+          />
           <div className="field">
             <label htmlFor="mat-url">Или URL файла / ссылки</label>
             <input id="mat-url" name="linkUrl" type="url" />
@@ -972,6 +975,7 @@ async function AdminBody() {
             <FileDropzone
               label="Фото задания"
               name="chestPhoto"
+              purpose="chest"
               accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
             />
           </AdminForm>
@@ -1013,6 +1017,7 @@ async function AdminBody() {
             <FileDropzone
               label="Файл к заданию (необязательно)"
               name="hwFile"
+              purpose="homework"
             />
           </AdminForm>
         </section>

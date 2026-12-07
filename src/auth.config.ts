@@ -63,6 +63,13 @@ export const authConfig = {
         return Response.redirect(new URL("/admin", request.nextUrl));
       }
 
+      // Student cabinet surfaces — defense in depth (pages also redirect).
+      const isStudentSurface =
+        pathname.startsWith("/materials") || pathname.startsWith("/student");
+      if (isStudentSurface && role !== "STUDENT") {
+        return Response.redirect(new URL("/admin", request.nextUrl));
+      }
+
       if (!isAdmin && pathname === "/" && role === "TEACHER") {
         return Response.redirect(new URL("/admin", request.nextUrl));
       }
