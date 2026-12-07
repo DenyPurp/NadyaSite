@@ -66,6 +66,22 @@ AUTH_URL=http://localhost:3000
 
 Seed идемпотентен: повторный запуск обновляет тех же пользователей по `login`.
 
+**«Мои курсы» на дашборде ученика** берётся только из таблицы `Enrollment` (не из уроков). Seed записывает на курс **только `student1`**; у **`student2`** курсов нет, пока учитель не запишет его в админке.
+
+### После `git pull` (Windows) — пустые «Мои курсы»
+
+```bat
+git pull
+npm install
+npx prisma migrate deploy
+npx prisma db seed
+rmdir /s /q .next
+npm run dev
+```
+
+1. Войти как `student1` / `student321` — должен появиться курс **General English B1**.
+2. Если курс всё ещё пустой (или нужен другой ученик): `teacher` / `teacher123` → вкладка **Курсы и материалы** (или **Ученики**) → **Записать ученика** → снова открыть кабинет ученика.
+
 ## Auth.js
 
 Credentials (логин/пароль) в `src/auth.ts`, route `src/app/api/auth/[...nextauth]/route.ts`.
@@ -74,6 +90,6 @@ Credentials (логин/пароль) в `src/auth.ts`, route `src/app/api/auth/
 - После входа: ученик → `/` (приветствие, компактный календарь, ДЗ, цели); учитель → `/admin`
 - Защита маршрутов: `src/proxy.ts` (Next.js 16; бывший middleware) + `src/auth.config.ts` (роль `TEACHER` для `/admin`)
 - Выход: кнопка «Выйти»
-- Seed для `student1`: курс, уроки, материалы, домашние задания (`Homework`) и цели (`Goal`) с прогрессом
+- Seed для `student1`: курс + **enrollment**, уроки, материалы, домашние задания (`Homework`) и цели (`Goal`) с прогрессом
 - Временный переключатель сезона на главной ученика (cookie override) — только для теста палитры
 - Выдачи 10/20 (`AssignmentIssue`) — зарезервированная панель на дашборде, без CRUD в этой версии
