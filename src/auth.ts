@@ -89,6 +89,7 @@ const authOptions = {
 
           return {
             id: user.id,
+            login: user.login,
             role: user.role,
             displayName: user.displayName,
             name: user.displayName,
@@ -108,14 +109,54 @@ const authOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.login = user.login;
         token.role = user.role as Role;
         token.displayName = user.displayName;
       }
+
+      // Heal frozen JWT id after migrate reset / reseed (login is stable).
+      const login =
+        typeof token.login === "string" && token.login.trim()
+          ? token.login.trim()
+          : null;
+      if (login) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { login },
+            select: { id: true, role: true, displayName: true, login: true },
+          });
+          if (dbUser) {
+            token.id = dbUser.id;
+            token.login = dbUser.login;
+            token.role = dbUser.role;
+            token.displayName = dbUser.displayName;
+          }
+        } catch (error) {
+          console.error("[auth] jwt login refresh failed", error);
+        }
+      } else if (typeof token.id === "string" && token.id) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id },
+            select: { id: true, role: true, displayName: true, login: true },
+          });
+          if (dbUser) {
+            token.login = dbUser.login;
+            token.role = dbUser.role;
+            token.displayName = dbUser.displayName;
+          }
+        } catch (error) {
+          console.error("[auth] jwt id backfill failed", error);
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = token.id as string;
+        // Prefer custom id; Auth.js also sets sub from authorize's user.id.
+        session.user.id = (token.id ?? token.sub) as string;
+        session.user.login = (token.login as string | undefined) ?? "";
         session.user.role = token.role as Role;
         session.user.displayName = token.displayName as string;
       }

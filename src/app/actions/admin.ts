@@ -552,7 +552,8 @@ export async function enrollStudentAction(
   }
 
   revalidatePath("/admin");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
+  revalidatePath("/materials");
   return {
     ok: true,
     message: `«${student.displayName}» записан на «${course.title}».`,
@@ -600,7 +601,8 @@ export async function unenrollStudentAction(
   await prisma.enrollment.delete({ where: { id: enrollment.id } });
 
   revalidatePath("/admin");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
+  revalidatePath("/materials");
   return {
     ok: true,
     message: `«${enrollment.student.displayName}» снят с «${enrollment.course.title}». ДЗ и сдачи сохранены.`,

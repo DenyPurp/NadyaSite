@@ -1,7 +1,7 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
-import { auth } from "@/auth";
 import { AssignmentReserve } from "@/components/assignment-reserve";
 import { GoalsList } from "@/components/goals-list";
 import { HomeworkList } from "@/components/homework-list";
@@ -23,26 +23,24 @@ import {
   getNaturalSeason,
   readSeasonOverride,
 } from "@/lib/season";
+import { requireSessionUser } from "@/lib/session-user";
 
 async function StudentHome() {
-  const session = await auth();
-  const displayName = session?.user?.displayName ?? "друг";
-  const isTeacher = session?.user?.role === Role.TEACHER;
+  // Request-time only — avoid Partial Prerender treating the dash as static.
+  await connection();
+  const user = await requireSessionUser();
+  const displayName = user.displayName || "друг";
 
-  if (isTeacher) {
+  if (user.role === Role.TEACHER) {
     redirect("/admin");
-  }
-
-  if (!session?.user?.id) {
-    redirect("/login");
   }
 
   const todayKey = moscowTodayKey();
   const [lessons, homework, goals, courses] = await Promise.all([
-    getStudentLessons(session.user.id),
-    getStudentHomework(session.user.id),
-    getStudentGoals(session.user.id),
-    getStudentCourses(session.user.id),
+    getStudentLessons(user.id),
+    getStudentHomework(user.id),
+    getStudentGoals(user.id),
+    getStudentCourses(user.id),
   ]);
 
   return (
