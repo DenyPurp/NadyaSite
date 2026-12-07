@@ -41,9 +41,11 @@ AUTH_URL=http://localhost:3000
 
 - Файл называется `.env` (не `.env.txt`), в корне репозитория рядом с `package.json`.
 - `AUTH_URL` — **`http://`**, не `https://`.
+- Открывайте **тот же хост**, что в `AUTH_URL`. Не смешивайте `http://localhost:3000` и `http://127.0.0.1:3000` — Auth.js переписывает origin на `AUTH_URL`, сессия «теряется», маршруты ведут себя странно. Proxy редиректит loopback на хост из `AUTH_URL`.
 - **Не** задавайте `NODE_ENV` в `.env` — это ломает диагностику логина.
 - После смены `.env` или апгрейда Next: остановите `npm run dev`, `rmdir /s /q .next` (или удалите папку `.next`), снова `npm run dev`.
 - На форме входа по умолчанию виден `error.type` (не «просто неверный пароль»). Скрыть: `AUTH_DEBUG=0`.
+- Диагностика `/materials`: `npm run diagnose:materials` (сервер может быть запущен). Полный сброс на Windows: `scripts\recover-materials.bat`.
 
 Без `DATABASE_URL` можно установить зависимости и собрать проект (`npm install`, `npm run build`) — клиент Prisma генерируется без живой БД. `migrate deploy` и `db seed` нужны только когда Postgres доступен.
 
@@ -84,6 +86,40 @@ npm run dev
 1. Выйти из старой сессии (или очистить cookies `localhost:3000`), войти как `student1` / `student321`.
 2. Должен появиться **General English B1**.
 3. Если пусто: тот же `DATABASE_URL` в `.env`, что и для seed; `teacher` / `teacher123` → **Курсы и материалы** / **Ученики** → **Записать ученика** → снова войти учеником.
+
+### `/materials` отдаёт 404 (Windows)
+
+Маршруты: `/materials` и alias `/student/materials` (кнопка «Все материалы» ведёт на alias с hard navigation). Частые runtime-причины:
+
+1. Открыт **другой хост**, чем `AUTH_URL` (`127.0.0.1` vs `localhost`).
+2. Застёганный Turbopack / `.next` после `git pull` (сервер не останавливали перед удалением `.next`).
+3. В адресной строке `/Materials` (App Router **case-sensitive**) — proxy + redirects сворачивают регистр.
+
+**Пуленепробиваемый сброс:**
+
+```bat
+scripts\recover-materials.bat
+```
+
+Или вручную:
+
+```bat
+taskkill /F /IM node.exe
+git checkout main
+git pull origin main
+dir src\app\materials\page.tsx
+dir src\app\student\materials\page.tsx
+rmdir /s /q .next
+if exist node_modules\.cache rmdir /s /q node_modules\.cache
+npm install
+npx prisma migrate deploy
+npx prisma db seed
+npm run dev
+```
+
+Потом **только** `http://localhost:3000` (если так в `.env`), войти `student1` / `student321`, открыть `/student/materials` (или `/materials`). Проверка: `npm run diagnose:materials`.
+
+Заметка: в RSC/PPR payload на **каждой** странице есть слот `"404: This page could not be found"` — это default `notFound` у layout, **не** видимый 404. Смотрите UI / `diagnose:materials` (`VISIBLE_NEXT_404` vs `MATERIALS_UI`).
 
 ## Auth.js
 

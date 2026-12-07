@@ -202,6 +202,7 @@ export async function createMaterialAction(
   revalidatePath("/admin");
   revalidatePath("/");
   revalidatePath("/materials");
+  revalidatePath("/student/materials");
   return { ok: true, message: "Материал добавлен." };
 }
 
@@ -222,6 +223,7 @@ export async function deleteMaterialAction(
   revalidatePath("/admin");
   revalidatePath("/");
   revalidatePath("/materials");
+  revalidatePath("/student/materials");
   return { ok: true, message: "Материал удалён." };
 }
 
@@ -554,6 +556,7 @@ export async function enrollStudentAction(
   revalidatePath("/admin");
   revalidatePath("/", "layout");
   revalidatePath("/materials");
+  revalidatePath("/student/materials");
   return {
     ok: true,
     message: `«${student.displayName}» записан на «${course.title}».`,
@@ -603,6 +606,7 @@ export async function unenrollStudentAction(
   revalidatePath("/admin");
   revalidatePath("/", "layout");
   revalidatePath("/materials");
+  revalidatePath("/student/materials");
   return {
     ok: true,
     message: `«${enrollment.student.displayName}» снят с «${enrollment.course.title}». ДЗ и сдачи сохранены.`,
