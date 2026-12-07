@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache";
 import { MaterialType, Role } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { auth } from "@/auth";
-import { utcDateFromDayKey } from "@/lib/moscow-time";
+import {
+  isChestOpenDay,
+  partsFromDayKey,
+  utcDateFromDayKey,
+} from "@/lib/moscow-time";
 import { prisma } from "@/lib/prisma";
 
 export type AdminActionState = {
@@ -284,6 +288,160 @@ export async function deleteHomeworkAction(
   revalidatePath("/admin");
   revalidatePath("/");
   return { ok: true, message: "Задание удалено." };
+}
+
+export async function createChestAssignmentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const studentId = String(formData.get("studentId") ?? "").trim();
+  const openDayKey = String(formData.get("openDayKey") ?? "").trim();
+  const photoUrl = String(formData.get("fileUrl") ?? "").trim();
+
+  if (!studentId || !openDayKey) {
+    return { error: "Укажите ученика и дату открытия 10/20." };
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(openDayKey)) {
+    return { error: "Дата в формате YYYY-MM-DD." };
+  }
+
+  const { day } = partsFromDayKey(openDayKey);
+  if (!isChestOpenDay(day)) {
+    return { error: "Дата открытия — только 10 или 20 число." };
+  }
+
+  if (!photoUrl || !photoUrl.startsWith("/uploads/")) {
+    return { error: "Загрузите фото задания." };
+  }
+
+  const student = await prisma.user.findFirst({
+    where: { id: studentId, role: Role.STUDENT },
+    select: { id: true },
+  });
+  if (!student) {
+    return { error: "Ученик не найден." };
+  }
+
+  await prisma.assignmentIssue.upsert({
+    where: {
+      studentId_issueDate: {
+        studentId,
+        issueDate: utcDateFromDayKey(openDayKey),
+      },
+    },
+    create: {
+      studentId,
+      issueDate: utcDateFromDayKey(openDayKey),
+      photoUrl,
+      completedAt: null,
+      viewedAt: null,
+    },
+    update: {
+      photoUrl,
+      completedAt: null,
+      viewedAt: null,
+    },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, message: "Выдача 10/20 сохранена." };
+}
+
+export async function deleteChestAssignmentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { error: "Нет id выдачи." };
+  }
+
+  await prisma.assignmentIssue.delete({ where: { id } });
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, message: "Выдача удалена." };
+}
+
+/** Only the teacher marks 10/20 completion — student has no checkbox. */
+export async function completeChestAssignmentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { error: "Нет id выдачи." };
+  }
+
+  const issue = await prisma.assignmentIssue.findUnique({
+    where: { id },
+    select: { id: true, photoUrl: true, completedAt: true },
+  });
+  if (!issue || !issue.photoUrl) {
+    return { error: "Выдача не найдена." };
+  }
+  if (issue.completedAt) {
+    return { ok: true, message: "Уже отмечено выполненным." };
+  }
+
+  await prisma.assignmentIssue.update({
+    where: { id: issue.id },
+    data: {
+      completedAt: new Date(),
+      viewedAt: new Date(),
+    },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return {
+    ok: true,
+    message: "Отмечено выполненным — у ученика откроется следующая дата.",
+  };
+}
+
+export async function reopenChestAssignmentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { error: "Нет id выдачи." };
+  }
+
+  const issue = await prisma.assignmentIssue.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!issue) {
+    return { error: "Выдача не найдена." };
+  }
+
+  await prisma.assignmentIssue.update({
+    where: { id: issue.id },
+    data: { completedAt: null },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, message: "Отметка снята — сундук снова открыт у ученика." };
 }
 
 export async function createGoalAction(
