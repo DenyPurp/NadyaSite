@@ -2732,6 +2732,38 @@ button.calendar-cell:not(:disabled):hover {
     padding-bottom: max(2rem, env(safe-area-inset-bottom));
   }
 
+  .site-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .site-nav-start {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .site-nav-links {
+    width: 100%;
+  }
+
+  .site-nav-link {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .site-nav-end {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .site-nav-end .logout-button {
+    margin-left: auto;
+  }
+
   .dash-top,
   .dash-bottom,
   .admin-grid,
@@ -2872,12 +2904,17 @@ button.calendar-cell:not(:disabled):hover {
   }
 
   .site-nav {
-    gap: 0.55rem 0.85rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
   }
 
   .site-nav-start {
-    flex: 1 1 100%;
-    gap: 0.45rem 0.85rem;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 0.4rem;
   }
 
   .site-nav-brand {
@@ -2891,7 +2928,7 @@ button.calendar-cell:not(:disabled):hover {
   }
 
   .site-nav-link {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     justify-content: center;
     min-height: 2.55rem;
     padding: 0.45rem 0.55rem;
@@ -2902,6 +2939,10 @@ button.calendar-cell:not(:disabled):hover {
     width: 100%;
     justify-content: space-between;
     margin-left: 0;
+  }
+
+  .site-nav-end .logout-button {
+    margin-left: auto;
   }
 
   .admin-title {
