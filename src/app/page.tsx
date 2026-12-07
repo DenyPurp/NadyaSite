@@ -38,6 +38,9 @@ async function StudentHome() {
   if (user.role === Role.TEACHER) {
     redirect("/admin");
   }
+  if (user.role !== Role.STUDENT) {
+    redirect("/login");
+  }
 
   const todayKey = moscowTodayKey();
   const [lessons, homework, goals, courses, chest] = await Promise.all([

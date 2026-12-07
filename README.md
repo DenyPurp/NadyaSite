@@ -25,11 +25,13 @@ npm run dev
 
 | Переменная | Назначение | Откуда взять |
 |---|---|---|
-| `DATABASE_URL` | Postgres connection string | Neon / локальный Postgres / другой хостинг. Формат: `postgresql://USER:PASSWORD@HOST:PORT/DB` |
+| `DATABASE_URL` | Postgres connection string | Neon / Vercel Postgres / локальный Postgres. Формат: `postgresql://USER:PASSWORD@HOST:PORT/DB` |
 | `AUTH_SECRET` | Секрет сессий Auth.js | Сгенерировать: `openssl rand -base64 32` |
-| `AUTH_URL` | Базовый URL приложения | Для локали: `http://localhost:3000` (именно `http`, не `https`) |
+| `AUTH_URL` | Базовый URL приложения | Локаль: `http://localhost:3000`. Прод: `https://YOUR-APP.vercel.app` (или свой домен) |
 | `AUTH_TRUST_HOST` | Доверять Host / X-Forwarded-* | Опционально; в коде уже `trustHost: true`. Нужен для `next start`, если `AUTH_URL` не задан |
 | `AUTH_DEBUG` | Детали ошибки на форме входа | По умолчанию тип ошибки виден; `AUTH_DEBUG=0` скрывает |
+| `CRON_SECRET` | Защита будущих cron-роутов | **Не нужен в v1** (сундук 10/20 без cron). Зарезервировано |
+| `UPLOAD_ALLOW_EPHEMERAL` | Разрешить запись в эфемерный диск на Vercel | Только для демо; в проде нужен object storage |
 
 **Windows / localhost:3000 checklist**
 
@@ -55,6 +57,77 @@ AUTH_URL=http://localhost:3000
 - Миграции: `prisma/migrations/`
 - Seed: `prisma/seed.ts` (`npx prisma db seed`)
 - Singleton клиента: `src/lib/prisma.ts`
+- Проверка учителя после seed: `npm run check:seed-teacher` (нужен `DATABASE_URL`)
+
+Локально после смены схемы:
+
+```bash
+npx prisma migrate deploy
+npx prisma db seed
+npm run check:seed-teacher
+```
+
+## Деплой на Vercel + Postgres
+
+Репозиторий готов к деплою: `vercel.json` задаёт `npm run vercel-build`
+(`prisma generate` → `prisma migrate deploy` → `next build`). Регион по
+умолчанию — `fra1` (Frankfurt; ближе к Europe/Moscow, чем `iad1`).
+
+### 1. База
+
+1. Создайте Neon или Vercel Postgres.
+2. Скопируйте connection string в `DATABASE_URL` (для Neon на serverless
+   предпочтите **pooled** URL).
+3. Миграции накатываются на каждый Production/Preview build через
+   `vercel-build`. Отдельно `migrate deploy` руками не обязателен, если build
+   успешен.
+
+### 2. Secrets в Vercel
+
+Project → **Settings → Environment Variables** (Production, при необходимости Preview):
+
+| Name | Example / notes |
+|---|---|
+| `DATABASE_URL` | pooled Postgres URL |
+| `AUTH_SECRET` | `openssl rand -base64 32` — **новый** секрет, не из локального `.env` |
+| `AUTH_URL` | `https://<project>.vercel.app` или кастомный домен (`https://…`) |
+
+`CRON_SECRET` для v1 не нужен. Не коммитьте `.env` / `.vercel`.
+
+После первого успешного деплоя с живой БД один раз прогоните seed (локально
+против prod URL или через Vercel CLI / одноразовый job):
+
+```bash
+DATABASE_URL="postgresql://…" npx prisma db seed
+DATABASE_URL="postgresql://…" npm run check:seed-teacher
+```
+
+Ожидаемый вывод check: `OK: seed teacher ready — login=teacher …`.
+Пароль seed-учителя (`teacher` / `teacher123`) — **только для smoke**; сразу
+смените пароль или создайте нового учителя и удалите seed-учётки.
+
+### 3. Загрузки файлов
+
+Файлы больше не лежат в `public/uploads` (это было публично без сессии).
+Теперь:
+
+- запись: `POST /api/upload` → диск `storage/uploads/{scope}/…`
+- чтение: `GET /api/uploads/{scope}/{file}` с проверкой роли
+  - учитель — любой scope
+  - ученик — свой `userId` или общий `teacher` (материалы / сундук)
+
+На Vercel диск эфемерный: без object storage `POST /api/upload` отвечает
+**503** (пока не задан `UPLOAD_ALLOW_EPHEMERAL=1` для демо). Для продакшена
+подключите Blob/S3 и сохраняйте URL в тех же полях `fileUrl` / `photoUrl`.
+
+### 4. Чеклист первого деплоя
+
+1. Импорт GitHub-репо в Vercel, framework Next.js, build = `npm run vercel-build` (из `vercel.json`).
+2. Выставить `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`.
+3. Deploy → дождаться зелёного build (внутри уже `migrate deploy`).
+4. Seed + `npm run check:seed-teacher`.
+5. Открыть `/login`, войти учителем, проверить `/admin`; учеником — `/`.
+6. Загрузки файлов на Vercel — после object storage (см. выше).
 
 ## Тестовые учётные записи (после seed)
 

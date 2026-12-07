@@ -4,9 +4,13 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
 import { auth } from "@/auth";
+import {
+  UPLOAD_STORAGE_ROOT,
+  buildUploadApiUrl,
+  uploadScopeForRole,
+} from "@/lib/uploads";
 
 const MAX_BYTES = 8 * 1024 * 1024;
-const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 
 /** Images + common school documents */
 const ALLOWED_MIME = new Set([
@@ -69,8 +73,9 @@ function resolveMime(file: File): string {
 export async function POST(request: Request) {
   const session = await auth();
   const role = session?.user?.role;
+  const userId = session?.user?.id;
   if (
-    !session?.user?.id ||
+    !userId ||
     (role !== Role.TEACHER && role !== Role.STUDENT)
   ) {
     return NextResponse.json({ error: "Нет доступа." }, { status: 403 });
@@ -105,12 +110,27 @@ export async function POST(request: Request) {
     );
   }
 
-  const storedName = safeFileName(file.name);
-  await mkdir(UPLOAD_DIR, { recursive: true });
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(UPLOAD_DIR, storedName), buffer);
+  // Vercel serverless filesystem is ephemeral (and often read-only outside /tmp).
+  // Local / long-running Node hosts can use storage/uploads; for durable prod
+  // uploads wire object storage (see README «Деплой на Vercel»).
+  if (process.env.VERCEL === "1" && process.env.UPLOAD_ALLOW_EPHEMERAL !== "1") {
+    return NextResponse.json(
+      {
+        error:
+          "Загрузка файлов на Vercel без постоянного хранилища отключена. См. README: Деплой на Vercel.",
+      },
+      { status: 503 },
+    );
+  }
 
-  const url = `/uploads/${storedName}`;
+  const scope = uploadScopeForRole(role, userId);
+  const storedName = safeFileName(file.name);
+  const dir = path.join(UPLOAD_STORAGE_ROOT, scope);
+  await mkdir(dir, { recursive: true });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await writeFile(path.join(dir, storedName), buffer);
+
+  const url = buildUploadApiUrl(scope, storedName);
   return NextResponse.json({
     ok: true,
     url,

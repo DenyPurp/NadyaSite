@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isSafeUploadApiUrl, TEACHER_UPLOAD_SCOPE } from "@/lib/uploads";
 
 export type HomeworkActionState = {
   ok?: boolean;
@@ -15,12 +16,16 @@ export type HomeworkActionState = {
   submittedAt?: string;
 };
 
-const UPLOAD_URL_RE = /^\/uploads\/[A-Za-z0-9._\-а-яА-ЯёЁ]+$/;
-
-function isSafeUploadUrl(url: string): boolean {
-  if (!UPLOAD_URL_RE.test(url)) return false;
-  if (url.includes("..") || url.includes("//")) return false;
-  return true;
+function isSafeUploadUrl(url: string, studentId: string): boolean {
+  if (!isSafeUploadApiUrl(url)) return false;
+  // Student may only attach files from their own upload scope (not teacher/).
+  const match = url.match(
+    /^\/api\/uploads\/([A-Za-z0-9._\-]+)\/([A-Za-z0-9._\-а-яА-ЯёЁ]+)$/,
+  );
+  if (!match) return false;
+  const scope = match[1]!;
+  if (scope === TEACHER_UPLOAD_SCOPE) return false;
+  return scope === studentId;
 }
 
 export async function attachHomeworkFileAction(
@@ -39,7 +44,7 @@ export async function attachHomeworkFileAction(
   if (!homeworkId || !fileUrl || !fileName) {
     return { error: "Нужны задание и файл." };
   }
-  if (!isSafeUploadUrl(fileUrl)) {
+  if (!isSafeUploadUrl(fileUrl, session.user.id)) {
     return { error: "Некорректный путь к файлу." };
   }
 

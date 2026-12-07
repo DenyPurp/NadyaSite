@@ -11,6 +11,10 @@ import {
   utcDateFromDayKey,
 } from "@/lib/moscow-time";
 import { prisma } from "@/lib/prisma";
+import {
+  TEACHER_UPLOAD_SCOPE,
+  isSafeUploadApiUrl,
+} from "@/lib/uploads";
 
 export type AdminActionState = {
   ok?: boolean;
@@ -24,6 +28,12 @@ const BCRYPT_ROUNDS = 10;
 const LOGIN_RE = /^[a-zA-Z0-9._-]{3,32}$/;
 const TEMP_PASSWORD_ALPHABET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+/** Teacher-uploaded assets live under /api/uploads/teacher/… */
+function isSafeTeacherUploadUrl(url: string): boolean {
+  if (!isSafeUploadApiUrl(url)) return false;
+  return url.startsWith(`/api/uploads/${TEACHER_UPLOAD_SCOPE}/`);
+}
 
 async function requireTeacher() {
   const session = await auth();
@@ -188,6 +198,9 @@ export async function createMaterialAction(
       : MaterialType.TEXT;
 
   if (uploadedUrl) {
+    if (!isSafeTeacherUploadUrl(uploadedUrl)) {
+      return { error: "Некорректный путь к загруженному файлу." };
+    }
     type = MaterialType.FILE;
   } else if (linkUrl && type === MaterialType.TEXT) {
     type = MaterialType.LINK;
@@ -316,7 +329,7 @@ export async function createChestAssignmentAction(
     return { error: "Дата открытия — только 10 или 20 число." };
   }
 
-  if (!photoUrl || !photoUrl.startsWith("/uploads/")) {
+  if (!photoUrl || !isSafeTeacherUploadUrl(photoUrl)) {
     return { error: "Загрузите фото задания." };
   }
 
