@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { lessonDateKey } from "@/lib/moscow-time";
+import {
+  getStudentMaterials,
+  type StudentMaterialDTO,
+} from "@/lib/materials";
 
 export type HomeworkSubmissionDTO = {
   id: string;
@@ -84,33 +88,48 @@ export type StudentCourseDTO = {
   title: string;
   description: string | null;
   materialCount: number;
+  materials: StudentMaterialDTO[];
 };
 
 /** Courses the student is enrolled in — never other students' courses. */
 export async function getStudentCourses(
   studentId: string,
 ): Promise<StudentCourseDTO[]> {
-  const rows = await prisma.enrollment.findMany({
-    where: { studentId },
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      course: {
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          _count: { select: { materials: true } },
+  const [rows, materials] = await Promise.all([
+    prisma.enrollment.findMany({
+      where: { studentId },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        course: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+          },
         },
       },
-    },
-  });
+    }),
+    getStudentMaterials(studentId),
+  ]);
 
-  return rows.map((row) => ({
-    enrollmentId: row.id,
-    courseId: row.course.id,
-    title: row.course.title,
-    description: row.course.description,
-    materialCount: row.course._count.materials,
-  }));
+  const byCourse = new Map<string, StudentMaterialDTO[]>();
+  for (const material of materials) {
+    if (!material.courseId) continue;
+    const list = byCourse.get(material.courseId) ?? [];
+    list.push(material);
+    byCourse.set(material.courseId, list);
+  }
+
+  return rows.map((row) => {
+    const courseMaterials = byCourse.get(row.course.id) ?? [];
+    return {
+      enrollmentId: row.id,
+      courseId: row.course.id,
+      title: row.course.title,
+      description: row.course.description,
+      materialCount: courseMaterials.length,
+      materials: courseMaterials,
+    };
+  });
 }
