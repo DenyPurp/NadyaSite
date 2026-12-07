@@ -2081,18 +2081,28 @@ button.calendar-cell:not(:disabled):hover {
   min-width: 0;
 }
 
+.student-courses-panel {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+}
+
 .student-course-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.85rem;
 }
 
 .student-course-item {
-  padding-top: 0.55rem;
+  padding-top: 0.65rem;
   border-top: 1px solid color-mix(in srgb, var(--vine) 45%, transparent);
+}
+
+.student-course-item:first-child {
+  padding-top: 0.35rem;
+  border-top: none;
 }
 
 .student-course-title {
@@ -2143,7 +2153,7 @@ button.calendar-cell:not(:disabled):hover {
 
 .student-material-list {
   list-style: none;
-  margin: 0.45rem 0 0;
+  margin: 0.55rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -2151,7 +2161,9 @@ button.calendar-cell:not(:disabled):hover {
 }
 
 .student-material-list--compact {
-  gap: 0.55rem;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+  padding-top: 0.15rem;
 }
 
 .student-material-item {

@@ -58,9 +58,12 @@ async function StudentHome() {
         </div>
         <div className="dash-top-side">
           <HomeworkList items={homework} />
-          <StudentCourses courses={courses} />
         </div>
       </div>
+
+      {/* Full-width under the homework column so tall dropzones cannot bury the
+          materials list below the first viewport of «Мои курсы». */}
+      <StudentCourses courses={courses} />
 
       <p className="dash-wish">
         Have a <WishWordRoll /> day!

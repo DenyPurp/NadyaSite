@@ -132,14 +132,18 @@ export async function getStudentCourses(
 
   return rows.map((row) => {
     const courseMaterials = byCourse.get(row.course.id) ?? [];
-    // Count and list share one array — never show a bare count without items.
+    // Plain JSON clone — count and list are always the same array snapshot.
+    // Avoids any Prisma/proxy leftovers that could serialize as a count-only shell.
+    const materialsPlain = JSON.parse(
+      JSON.stringify(courseMaterials),
+    ) as StudentMaterialDTO[];
     return {
       enrollmentId: row.id,
       courseId: row.course.id,
       title: row.course.title,
       description: row.course.description,
-      materialCount: courseMaterials.length,
-      materials: courseMaterials,
+      materialCount: materialsPlain.length,
+      materials: materialsPlain,
     };
   });
 }
