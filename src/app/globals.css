@@ -1171,25 +1171,6 @@ button.calendar-cell:not(:disabled):hover {
   background: color-mix(in srgb, var(--paper) 88%, white);
 }
 
-.chest-done-form {
-  margin: 0.15rem 0 0;
-}
-
-.chest-done-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--ink);
-}
-
-.chest-done-label input {
-  width: 1.05rem;
-  height: 1.05rem;
-  accent-color: var(--accent);
-}
-
 @media (max-width: 520px) {
   .chest-stage {
     grid-template-columns: 1fr;
@@ -2240,6 +2221,14 @@ button.calendar-cell:not(:disabled):hover {
   flex-direction: column;
   gap: clamp(1rem, 2vw, 1.35rem);
   min-width: 0;
+}
+
+.admin-chest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-top: 0.35rem;
 }
 
 .admin-hw-layout {

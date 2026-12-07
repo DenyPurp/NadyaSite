@@ -372,6 +372,78 @@ export async function deleteChestAssignmentAction(
   return { ok: true, message: "Выдача удалена." };
 }
 
+/** Only the teacher marks 10/20 completion — student has no checkbox. */
+export async function completeChestAssignmentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { error: "Нет id выдачи." };
+  }
+
+  const issue = await prisma.assignmentIssue.findUnique({
+    where: { id },
+    select: { id: true, photoUrl: true, completedAt: true },
+  });
+  if (!issue || !issue.photoUrl) {
+    return { error: "Выдача не найдена." };
+  }
+  if (issue.completedAt) {
+    return { ok: true, message: "Уже отмечено выполненным." };
+  }
+
+  await prisma.assignmentIssue.update({
+    where: { id: issue.id },
+    data: {
+      completedAt: new Date(),
+      viewedAt: new Date(),
+    },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return {
+    ok: true,
+    message: "Отмечено выполненным — у ученика откроется следующая дата.",
+  };
+}
+
+export async function reopenChestAssignmentAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    return { error: "Нет id выдачи." };
+  }
+
+  const issue = await prisma.assignmentIssue.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!issue) {
+    return { error: "Выдача не найдена." };
+  }
+
+  await prisma.assignmentIssue.update({
+    where: { id: issue.id },
+    data: { completedAt: null },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, message: "Отметка снята — сундук снова открыт у ученика." };
+}
+
 export async function createGoalAction(
   _prev: AdminActionState,
   formData: FormData,

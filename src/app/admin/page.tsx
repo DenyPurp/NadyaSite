@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
 import {
+  completeChestAssignmentAction,
   createChestAssignmentAction,
   createCourseAction,
   createGoalAction,
@@ -16,6 +17,7 @@ import {
   deleteLessonAction,
   deleteMaterialAction,
   enrollStudentAction,
+  reopenChestAssignmentAction,
   unenrollStudentAction,
   updateCourseAction,
   updateLessonAction,
@@ -819,15 +821,34 @@ async function AdminBody() {
                       Фото задания
                     </a>
                   </p>
-                  <AdminForm
-                    action={deleteChestAssignmentAction}
-                    submitLabel="Удалить выдачу"
-                    danger
-                    confirmMessage={`Удалить выдачу на ${issue.issueDayKey}?`}
-                    className="admin-form admin-form--row"
-                  >
-                    <input type="hidden" name="id" value={issue.id} />
-                  </AdminForm>
+                  <div className="admin-chest-actions">
+                    {issue.completedAt ? (
+                      <AdminForm
+                        action={reopenChestAssignmentAction}
+                        submitLabel="Снять отметку"
+                        className="admin-form admin-form--row"
+                      >
+                        <input type="hidden" name="id" value={issue.id} />
+                      </AdminForm>
+                    ) : (
+                      <AdminForm
+                        action={completeChestAssignmentAction}
+                        submitLabel="Отметить выполненным"
+                        className="admin-form admin-form--row"
+                      >
+                        <input type="hidden" name="id" value={issue.id} />
+                      </AdminForm>
+                    )}
+                    <AdminForm
+                      action={deleteChestAssignmentAction}
+                      submitLabel="Удалить выдачу"
+                      danger
+                      confirmMessage={`Удалить выдачу на ${issue.issueDayKey}?`}
+                      className="admin-form admin-form--row"
+                    >
+                      <input type="hidden" name="id" value={issue.id} />
+                    </AdminForm>
+                  </div>
                 </li>
               ))}
             </ul>

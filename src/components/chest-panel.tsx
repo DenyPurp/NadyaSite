@@ -1,23 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import {
-  completeChestAssignmentAction,
-  type ChestActionState,
-} from "@/app/actions/chest";
+import { useEffect, useState } from "react";
 import type { StudentChestDTO } from "@/lib/chest";
 
 type ChestPanelProps = {
   chest: StudentChestDTO;
 };
 
-const initial: ChestActionState = {};
-
+/** Student view only — completion is marked by the teacher in admin. */
 export function ChestPanel({ chest }: ChestPanelProps) {
-  const [state, formAction, pending] = useActionState(
-    completeChestAssignmentAction,
-    initial,
-  );
   const [opened, setOpened] = useState(chest.mode === "open");
 
   useEffect(() => {
@@ -37,7 +28,6 @@ export function ChestPanel({ chest }: ChestPanelProps) {
   }, [chest.mode, chest.issueId]);
 
   const lockedCopy = `Задание появится ${chest.unlockLabel}`;
-  const nextCopy = `Следующее откроется ${chest.nextUnlockLabel}`;
 
   return (
     <section
@@ -68,7 +58,7 @@ export function ChestPanel({ chest }: ChestPanelProps) {
             <p className="chest-status">{lockedCopy}</p>
             {chest.completed ? (
               <p className="chest-hint">
-                Предыдущее отмечено. Сундук снова закроется до этой даты.
+                Учитель отметил предыдущее выполнение.
               </p>
             ) : chest.waitingForUpload ? (
               <p className="chest-hint">Сундук ждёт фото от учителя.</p>
@@ -87,37 +77,9 @@ export function ChestPanel({ chest }: ChestPanelProps) {
                 className="chest-photo"
               />
             ) : null}
-            {chest.issueId ? (
-              <form action={formAction} className="chest-done-form">
-                <input type="hidden" name="issueId" value={chest.issueId} />
-                <label className="chest-done-label">
-                  <input
-                    type="checkbox"
-                    name="done"
-                    value="1"
-                    disabled={pending}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        e.target.form?.requestSubmit();
-                      }
-                    }}
-                  />
-                  <span>Я выполнил(а) задание</span>
-                </label>
-              </form>
-            ) : null}
-            {state.error ? (
-              <p className="form-error" role="alert">
-                {state.error}
-              </p>
-            ) : null}
-            {state.message ? (
-              <p className="chest-hint" role="status">
-                {state.message}
-              </p>
-            ) : (
-              <p className="chest-hint">После отметки откроется {chest.nextUnlockLabel}.</p>
-            )}
+            <p className="chest-hint">
+              Когда учитель отметит выполнение, откроется {chest.nextUnlockLabel}.
+            </p>
           </div>
         )}
       </div>
