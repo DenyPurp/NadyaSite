@@ -5,15 +5,18 @@ import {
   createCourseAction,
   createGoalAction,
   createHomeworkAction,
+  createLessonAction,
   createMaterialAction,
   createStudentAction,
   deleteCourseAction,
   deleteGoalAction,
   deleteHomeworkAction,
+  deleteLessonAction,
   deleteMaterialAction,
   enrollStudentAction,
   unenrollStudentAction,
   updateCourseAction,
+  updateLessonAction,
 } from "@/app/actions/admin";
 import { auth } from "@/auth";
 import { AdminForm } from "@/components/admin-form";
@@ -36,73 +39,88 @@ async function AdminBody() {
     redirect("/");
   }
 
-  const [courses, students, materials, homeworks, goals, enrollmentCount] =
-    await Promise.all([
-      prisma.course.findMany({
-        orderBy: { createdAt: "asc" },
-        include: {
-          enrollments: {
-            include: {
-              student: {
-                select: {
-                  id: true,
-                  displayName: true,
-                  login: true,
-                },
+  const [
+    courses,
+    students,
+    materials,
+    lessons,
+    homeworks,
+    goals,
+    enrollmentCount,
+  ] = await Promise.all([
+    prisma.course.findMany({
+      orderBy: { createdAt: "asc" },
+      include: {
+        enrollments: {
+          include: {
+            student: {
+              select: {
+                id: true,
+                displayName: true,
+                login: true,
               },
             },
-            orderBy: { createdAt: "asc" },
           },
-          _count: { select: { materials: true } },
+          orderBy: { createdAt: "asc" },
         },
-      }),
-      prisma.user.findMany({
-        where: { role: Role.STUDENT },
-        orderBy: { displayName: "asc" },
-        select: {
-          id: true,
-          login: true,
-          displayName: true,
-          age: true,
-          schoolClass: true,
-          enrollments: {
-            select: {
-              id: true,
-              courseId: true,
-              course: { select: { title: true } },
-            },
-            orderBy: { createdAt: "asc" },
+        _count: { select: { materials: true } },
+      },
+    }),
+    prisma.user.findMany({
+      where: { role: Role.STUDENT },
+      orderBy: { displayName: "asc" },
+      select: {
+        id: true,
+        login: true,
+        displayName: true,
+        age: true,
+        schoolClass: true,
+        enrollments: {
+          select: {
+            id: true,
+            courseId: true,
+            course: { select: { title: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    }),
+    prisma.material.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { course: { select: { title: true } } },
+      take: 40,
+    }),
+    prisma.lesson.findMany({
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      include: {
+        student: { select: { id: true, displayName: true, login: true } },
+        course: { select: { id: true, title: true } },
+      },
+      take: 80,
+    }),
+    prisma.homework.findMany({
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      include: {
+        student: { select: { displayName: true, login: true } },
+        submissions: {
+          orderBy: { submittedAt: "asc" },
+          select: {
+            id: true,
+            fileUrl: true,
+            fileName: true,
+            submittedAt: true,
           },
         },
-      }),
-      prisma.material.findMany({
-        orderBy: { createdAt: "desc" },
-        include: { course: { select: { title: true } } },
-        take: 40,
-      }),
-      prisma.homework.findMany({
-        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-        include: {
-          student: { select: { displayName: true, login: true } },
-          submissions: {
-            orderBy: { submittedAt: "asc" },
-            select: {
-              id: true,
-              fileUrl: true,
-              fileName: true,
-              submittedAt: true,
-            },
-          },
-        },
-        take: 80,
-      }),
-      prisma.goal.findMany({
-        orderBy: { createdAt: "desc" },
-        include: { student: { select: { displayName: true, login: true } } },
-        take: 40,
-      }),
-      prisma.enrollment.count(),
-    ]);
+      },
+      take: 80,
+    }),
+    prisma.goal.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { student: { select: { displayName: true, login: true } } },
+      take: 40,
+    }),
+    prisma.enrollment.count(),
+  ]);
 
   const studentRows = students.map((s) => ({
     id: s.id,
@@ -157,6 +175,10 @@ async function AdminBody() {
         <div className="admin-stat">
           <dt>Материалы</dt>
           <dd>{materials.length}</dd>
+        </div>
+        <div className="admin-stat">
+          <dt>Уроки</dt>
+          <dd>{lessons.length}</dd>
         </div>
         <div className="admin-stat">
           <dt>ДЗ открыто</dt>
@@ -473,6 +495,192 @@ async function AdminBody() {
     </div>
   );
 
+  const lessonsPanel = (
+    <div className="admin-hw-layout">
+      <section
+        className="admin-section admin-section--wide"
+        aria-labelledby="lessons-list-h"
+      >
+        <h2 id="lessons-list-h" className="admin-section-title">
+          Архив уроков
+        </h2>
+        <p className="admin-note">
+          Тема и конспект появляются в календаре ученика (Europe/Moscow) после
+          сохранения. Ученик видит только свои уроки.
+        </p>
+        {lessons.length === 0 ? (
+          <p className="admin-note">Пока нет уроков — создайте первый справа.</p>
+        ) : (
+          <ul className="admin-list admin-list--hw">
+            {lessons.map((lesson) => (
+              <li key={lesson.id} className="admin-list-item">
+                <p className="admin-item-title">
+                  {lessonDateKey(lesson.date)} · {lesson.topic}
+                </p>
+                <p className="admin-meta">
+                  {lesson.student.displayName} ({lesson.student.login}) ·{" "}
+                  {lesson.course.title}
+                </p>
+                <AdminForm
+                  action={updateLessonAction}
+                  submitLabel="Сохранить"
+                  className="admin-form admin-form--inline"
+                >
+                  <input type="hidden" name="id" value={lesson.id} />
+                  <div className="admin-form-grid">
+                    <div className="field">
+                      <label htmlFor={`ls-date-${lesson.id}`}>Дата</label>
+                      <input
+                        id={`ls-date-${lesson.id}`}
+                        name="date"
+                        type="date"
+                        required
+                        defaultValue={lessonDateKey(lesson.date)}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`ls-stu-${lesson.id}`}>Ученик</label>
+                      <select
+                        id={`ls-stu-${lesson.id}`}
+                        name="studentId"
+                        required
+                        defaultValue={lesson.student.id}
+                      >
+                        {students.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.displayName} ({s.login})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`ls-course-${lesson.id}`}>Курс</label>
+                      <select
+                        id={`ls-course-${lesson.id}`}
+                        name="courseId"
+                        required
+                        defaultValue={lesson.course.id}
+                      >
+                        {courses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`ls-topic-${lesson.id}`}>Тема</label>
+                    <input
+                      id={`ls-topic-${lesson.id}`}
+                      name="topic"
+                      required
+                      defaultValue={lesson.topic}
+                      maxLength={200}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`ls-notes-${lesson.id}`}>
+                      Конспект / summary
+                    </label>
+                    <textarea
+                      id={`ls-notes-${lesson.id}`}
+                      name="notes"
+                      rows={3}
+                      defaultValue={lesson.notes ?? ""}
+                    />
+                  </div>
+                </AdminForm>
+                <AdminForm
+                  action={deleteLessonAction}
+                  submitLabel="Удалить урок"
+                  danger
+                  confirmMessage={`Удалить урок «${lesson.topic}»? Он пропадёт из календаря ученика.`}
+                  className="admin-form admin-form--row"
+                >
+                  <input type="hidden" name="id" value={lesson.id} />
+                </AdminForm>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <aside className="admin-hw-side">
+        <section className="admin-section" aria-labelledby="lessons-add-h">
+          <h2 id="lessons-add-h" className="admin-section-title">
+            Новый урок
+          </h2>
+          <p className="admin-note">
+            Дата дня (без времени) — как в календаре. Ученик должен быть записан
+            на выбранный курс.
+          </p>
+          <AdminForm action={createLessonAction} submitLabel="Создать урок">
+            <div className="field">
+              <label htmlFor="lesson-student">Ученик</label>
+              <select
+                id="lesson-student"
+                name="studentId"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Выберите ученика
+                </option>
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.displayName} ({s.login})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="lesson-course">Курс</label>
+              <select
+                id="lesson-course"
+                name="courseId"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Выберите курс
+                </option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="lesson-date">Дата</label>
+              <input id="lesson-date" name="date" type="date" required />
+            </div>
+            <div className="field">
+              <label htmlFor="lesson-topic">Тема</label>
+              <input
+                id="lesson-topic"
+                name="topic"
+                required
+                maxLength={200}
+                placeholder="Present Perfect: already / yet"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="lesson-notes">Конспект / summary</label>
+              <textarea
+                id="lesson-notes"
+                name="notes"
+                rows={4}
+                placeholder="Что разобрали на занятии — увидит ученик в календаре."
+              />
+            </div>
+          </AdminForm>
+        </section>
+      </aside>
+    </div>
+  );
+
   const homeworkPanel = (
     <div className="admin-hw-layout">
       <section
@@ -661,8 +869,8 @@ async function AdminBody() {
         <p className="admin-kicker">Кабинет учителя</p>
         <h1 className="admin-title">Здравствуй, {session.user.displayName}</h1>
         <p className="admin-lead">
-          Отчёт, ученики, курсы с записью и домашние задания — каждый раздел на
-          своей вкладке.
+          Отчёт, ученики, курсы, уроки в календаре и домашние задания — каждый
+          раздел на своей вкладке.
         </p>
       </header>
 
@@ -671,6 +879,7 @@ async function AdminBody() {
           home: homePanel,
           students: studentsPanel,
           courses: coursesPanel,
+          lessons: lessonsPanel,
           homework: homeworkPanel,
         }}
       />
