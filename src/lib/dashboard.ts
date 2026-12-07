@@ -77,3 +77,40 @@ export async function getStudentGoals(studentId: string): Promise<GoalDTO[]> {
     progress: Math.min(100, Math.max(0, row.progress)),
   }));
 }
+
+export type StudentCourseDTO = {
+  enrollmentId: string;
+  courseId: string;
+  title: string;
+  description: string | null;
+  materialCount: number;
+};
+
+/** Courses the student is enrolled in — never other students' courses. */
+export async function getStudentCourses(
+  studentId: string,
+): Promise<StudentCourseDTO[]> {
+  const rows = await prisma.enrollment.findMany({
+    where: { studentId },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      course: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          _count: { select: { materials: true } },
+        },
+      },
+    },
+  });
+
+  return rows.map((row) => ({
+    enrollmentId: row.id,
+    courseId: row.course.id,
+    title: row.course.title,
+    description: row.course.description,
+    materialCount: row.course._count.materials,
+  }));
+}
