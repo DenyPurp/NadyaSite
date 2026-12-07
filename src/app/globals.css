@@ -296,6 +296,85 @@ a {
   margin-inline: auto;
 }
 
+/* ——— Global site nav ——— */
+
+.site-nav {
+  width: min(100%, 64rem);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--vine) 42%, transparent);
+}
+
+.site-nav-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.65rem 1.35rem;
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.site-nav-brand {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.05rem, 2.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-nav-brand--link:hover {
+  color: var(--midnight-green);
+}
+
+.site-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.15rem;
+}
+
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.35rem;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.site-nav-link:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 55%, transparent);
+}
+
+.site-nav-link--active {
+  color: var(--dark-green);
+  background: color-mix(in srgb, var(--moss) 22%, var(--paper));
+}
+
+.site-nav-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem 0.85rem;
+  margin-left: auto;
+}
+
 .logout-button {
   padding: 0.55rem 0.95rem;
   background: transparent;
@@ -2653,6 +2732,38 @@ button.calendar-cell:not(:disabled):hover {
     padding-bottom: max(2rem, env(safe-area-inset-bottom));
   }
 
+  .site-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .site-nav-start {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .site-nav-links {
+    width: 100%;
+  }
+
+  .site-nav-link {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .site-nav-end {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .site-nav-end .logout-button {
+    margin-left: auto;
+  }
+
   .dash-top,
   .dash-bottom,
   .admin-grid,
@@ -2790,6 +2901,48 @@ button.calendar-cell:not(:disabled):hover {
   .home-bar--dash {
     flex-wrap: wrap;
     gap: 0.65rem;
+  }
+
+  .site-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+  }
+
+  .site-nav-start {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 0.4rem;
+  }
+
+  .site-nav-brand {
+    font-size: 1.05rem;
+    white-space: normal;
+  }
+
+  .site-nav-links {
+    width: 100%;
+    gap: 0.15rem;
+  }
+
+  .site-nav-link {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 2.55rem;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.9rem;
+  }
+
+  .site-nav-end {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .site-nav-end .logout-button {
+    margin-left: auto;
   }
 
   .admin-title {

@@ -1,11 +1,10 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
 import { auth } from "@/auth";
 import { IrregularVerbsGame } from "@/components/irregular-verbs-game";
-import { LogoutButton } from "@/components/logout-button";
 import { SeasonSwitcher } from "@/components/season-switcher";
+import { SiteNav, SiteNavFallback } from "@/components/site-nav";
 import {
   getCurrentSeason,
   getNaturalSeason,
@@ -50,35 +49,23 @@ async function PracticeControls() {
   const overridden = Boolean(override);
 
   return (
-    <header className="home-bar home-bar--dash">
-      <div className="practice-bar-left">
-        <Link href="/" className="practice-back">
-          ← Кабинет
-        </Link>
+    <SiteNav
+      variant="student"
+      trailing={
         <SeasonSwitcher
           season={season}
           naturalSeason={naturalSeason}
           overridden={overridden}
         />
-      </div>
-      <LogoutButton />
-    </header>
+      }
+    />
   );
 }
 
 export default function IrregularVerbsPracticePage() {
   return (
     <main className="home-stage home-stage--dash">
-      <Suspense
-        fallback={
-          <header className="home-bar home-bar--dash">
-            <Link href="/" className="practice-back">
-              ← Кабинет
-            </Link>
-            <LogoutButton />
-          </header>
-        }
-      >
+      <Suspense fallback={<SiteNavFallback variant="student" />}>
         <PracticeControls />
       </Suspense>
       <Suspense fallback={<PracticeFallback />}>
