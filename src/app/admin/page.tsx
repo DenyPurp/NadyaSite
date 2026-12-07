@@ -26,7 +26,7 @@ import { auth } from "@/auth";
 import { AdminForm } from "@/components/admin-form";
 import { AdminTabs } from "@/components/admin-tabs";
 import { FileDropzone } from "@/components/file-dropzone";
-import { GoalProgressPicker } from "@/components/goal-progress-picker";
+import { GoalProgressControl } from "@/components/goal-progress-control";
 import { LogoutButton } from "@/components/logout-button";
 import { StudentAccounts } from "@/components/student-accounts";
 import {
@@ -173,13 +173,6 @@ async function AdminBody() {
       ? 0
       : Math.round((hwDone / homeworks.length) * 100);
 
-  const goalOptions = goals.map((g) => ({
-    id: g.id,
-    title: g.title,
-    progress: g.progress,
-    studentLabel: `${g.student.displayName} (${g.student.login})`,
-  }));
-
   const homePanel = (
     <>
       {chestReminders.length > 0 ? (
@@ -247,6 +240,10 @@ async function AdminBody() {
           <div className="admin-stat">
             <dt>Без фото 10/20</dt>
             <dd>{chestReminders.length}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>Цели</dt>
+            <dd>{goals.length}</dd>
           </div>
           <div className="admin-stat admin-stat--wide">
             <dt>Выполнение ДЗ (по вложениям)</dt>
@@ -1020,14 +1017,59 @@ async function AdminBody() {
           </AdminForm>
         </section>
 
-        <section className="admin-section" aria-labelledby="progress-h">
-          <h2 id="progress-h" className="admin-section-title">
-            Прогресс по материалу
+      </aside>
+    </div>
+  );
+
+  const goalsPanel = (
+    <div className="admin-goals-layout">
+      <section
+        className="admin-section admin-section--wide"
+        aria-labelledby="goals-list-h"
+      >
+        <h2 id="goals-list-h" className="admin-section-title">
+          Цели учеников
+        </h2>
+        <p className="admin-note">
+          Ученик видит эти цели и процент на своём дашборде. Статус считается
+          из прогресса: 0% — не начата, 1–99% — в процессе, 100% — достигнута.
+        </p>
+        {goals.length === 0 ? (
+          <p className="admin-note">Пока нет целей — добавьте справа.</p>
+        ) : (
+          <ul className="admin-list admin-list--goals">
+            {goals.map((goal) => (
+              <li key={goal.id} className="admin-list-item admin-goal-item">
+                <p className="admin-item-title">{goal.title}</p>
+                <p className="admin-meta">
+                  {goal.student.displayName} ({goal.student.login})
+                </p>
+                <GoalProgressControl
+                  goalId={goal.id}
+                  initialProgress={goal.progress}
+                  trailing={
+                    <AdminForm
+                      action={deleteGoalAction}
+                      submitLabel="Удалить"
+                      danger
+                      confirmMessage={`Удалить цель «${goal.title}»?`}
+                      className="admin-form goal-admin-delete"
+                    >
+                      <input type="hidden" name="id" value={goal.id} />
+                    </AdminForm>
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <aside className="admin-goals-side">
+        <section className="admin-section" aria-labelledby="goals-add-h">
+          <h2 id="goals-add-h" className="admin-section-title">
+            Новая цель
           </h2>
-          <p className="admin-note">
-            Один ползунок: выберите цель ученика и обновите процент.
-          </p>
-          <GoalProgressPicker goals={goalOptions} />
           <AdminForm action={createGoalAction} submitLabel="Добавить цель">
             <div className="field">
               <label htmlFor="goal-student">Ученик</label>
@@ -1049,7 +1091,7 @@ async function AdminBody() {
             </div>
             <div className="field">
               <label htmlFor="goal-title">Цель</label>
-              <input id="goal-title" name="title" required />
+              <input id="goal-title" name="title" required maxLength={200} />
             </div>
             <div className="field">
               <label htmlFor="goal-progress">Старт %</label>
@@ -1063,27 +1105,6 @@ async function AdminBody() {
               />
             </div>
           </AdminForm>
-          {goals.length > 0 ? (
-            <ul className="admin-list">
-              {goals.map((goal) => (
-                <li key={goal.id} className="admin-list-item">
-                  <p className="admin-item-title">{goal.title}</p>
-                  <p className="admin-meta">
-                    {goal.student.displayName} · {goal.progress}%
-                  </p>
-                  <AdminForm
-                    action={deleteGoalAction}
-                    submitLabel="Удалить"
-                    danger
-                    confirmMessage={`Удалить цель «${goal.title}»?`}
-                    className="admin-form admin-form--row"
-                  >
-                    <input type="hidden" name="id" value={goal.id} />
-                  </AdminForm>
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </section>
       </aside>
     </div>
@@ -1095,8 +1116,8 @@ async function AdminBody() {
         <p className="admin-kicker">Кабинет учителя</p>
         <h1 className="admin-title">Здравствуй, {session.user.displayName}</h1>
         <p className="admin-lead">
-          Отчёт, ученики, курсы, уроки в календаре и домашние задания — каждый
-          раздел на своей вкладке.
+          Отчёт, ученики, курсы, уроки, ДЗ и цели — каждый раздел на своей
+          вкладке.
         </p>
       </header>
 
@@ -1107,6 +1128,7 @@ async function AdminBody() {
           courses: coursesPanel,
           lessons: lessonsPanel,
           homework: homeworkPanel,
+          goals: goalsPanel,
         }}
       />
     </div>

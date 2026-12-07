@@ -1,4 +1,9 @@
 import { prisma } from "@/lib/prisma";
+import {
+  clampGoalProgress,
+  goalStatusFromProgress,
+  type GoalStatusId,
+} from "@/lib/goals";
 import { lessonDateKey } from "@/lib/moscow-time";
 import {
   getStudentMaterials,
@@ -24,6 +29,8 @@ export type GoalDTO = {
   id: string;
   title: string;
   progress: number;
+  statusId: GoalStatusId;
+  statusLabel: string;
 };
 
 export async function getStudentHomework(
@@ -75,11 +82,17 @@ export async function getStudentGoals(studentId: string): Promise<GoalDTO[]> {
     },
   });
 
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    progress: Math.min(100, Math.max(0, row.progress)),
-  }));
+  return rows.map((row) => {
+    const progress = clampGoalProgress(row.progress);
+    const status = goalStatusFromProgress(progress);
+    return {
+      id: row.id,
+      title: row.title,
+      progress,
+      statusId: status.id,
+      statusLabel: status.label,
+    };
+  });
 }
 
 export type StudentCourseDTO = {
