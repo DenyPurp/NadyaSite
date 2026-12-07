@@ -87,13 +87,14 @@ npm run dev
 2. Должен появиться **General English B1**.
 3. Если пусто: тот же `DATABASE_URL` в `.env`, что и для seed; `teacher` / `teacher123` → **Курсы и материалы** / **Ученики** → **Записать ученика** → снова войти учеником.
 
-### `/materials` отдаёт 404 (Windows)
+### `/materials` пустой, 404 или «redirected you too many times» (Windows)
 
 Маршруты: `/materials` и alias `/student/materials` (кнопка «Все материалы» ведёт на alias с hard navigation). Частые runtime-причины:
 
 1. Открыт **другой хост**, чем `AUTH_URL` (`127.0.0.1` vs `localhost`).
 2. Застёганный Turbopack / `.next` после `git pull` (сервер не останавливали перед удалением `.next`).
-3. В адресной строке `/Materials` (App Router **case-sensitive**) — proxy + redirects сворачивают регистр.
+3. В адресной строке `/Materials` (App Router **case-sensitive**) — **только** `src/proxy.ts` сворачивает регистр. Не добавляйте `redirects()` `/Materials` → `/materials` в `next.config`: Next матчит redirects **без учёта регистра** и получается `ERR_TOO_MANY_REDIRECTS` на самом `/materials`.
+4. На дашборде счётчик «N материалов» без списка — сделайте hard refresh после `git pull` / `recover-materials.bat`; список и счётчик берутся из одного массива.
 
 **Пуленепробиваемый сброс:**
 

@@ -257,8 +257,25 @@ async function probe(base) {
     if (ct.includes("text/html")) bits.push("html");
 
     const line = `${url} → ${bits.join(" | ")}`;
+    const selfRedirect =
+      (status === 307 || status === 302 || status === 303) &&
+      (() => {
+        try {
+          const dest = new URL(location, url).pathname.replace(/\/$/, "") || "/";
+          const src = pathname.replace(/\/$/, "") || "/";
+          return dest === src;
+        } catch {
+          return false;
+        }
+      })();
+
     if (pathname === "/materials" || pathname === "/student/materials") {
-      if (visible404) {
+      if (selfRedirect) {
+        fail(
+          `${line} — REDIRECT_LOOP (same path). Remove case redirects in next.config; use proxy fold.`,
+        );
+        failures++;
+      } else if (visible404) {
         fail(line);
         failures++;
       } else if (status === 307 || status === 302 || status === 303) {
@@ -273,10 +290,19 @@ async function probe(base) {
         warn(line);
       }
     } else if (pathname === "/Materials") {
-      if (status >= 300 && status < 400 && /\/materials/.test(location)) {
-        ok(`${line} (case fold redirect)`);
+      if (selfRedirect) {
+        fail(`${line} — REDIRECT_LOOP on case variant`);
+        failures++;
+      } else if (
+        status >= 300 &&
+        status < 400 &&
+        /\/materials/i.test(location)
+      ) {
+        ok(`${line} (case fold redirect via proxy)`);
       } else if (visible404) {
-        warn(`${line} — typed /Materials 404s; use /materials (proxy should fold)`);
+        warn(
+          `${line} — typed /Materials 404s; use /materials (proxy should fold)`,
+        );
       } else {
         info(line);
       }

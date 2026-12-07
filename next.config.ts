@@ -11,20 +11,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Case folds + legacy aliases. Physical pages also exist at /materials and
-  // /student/materials so a stale Turbopack route table still has a hit.
+  // Legacy spelling aliases only. Do NOT add /Materials → /materials here:
+  // Next redirect matching is case-insensitive, so that rule 307-loops on
+  // /materials itself (ERR_TOO_MANY_REDIRECTS). Case folds live in src/proxy.ts.
   async redirects() {
     return [
-      {
-        source: "/Materials",
-        destination: "/materials",
-        permanent: false,
-      },
-      {
-        source: "/MATERIALS",
-        destination: "/materials",
-        permanent: false,
-      },
       {
         source: "/materialy",
         destination: "/student/materials",

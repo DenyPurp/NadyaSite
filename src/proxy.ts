@@ -11,6 +11,10 @@ import { authConfig } from "@/auth.config";
  * request origin to AUTH_URL. If the browser is on http://127.0.0.1:3000 while
  * AUTH_URL is http://localhost:3000 (or the reverse), session cookies and
  * callbackUrl drift across hosts. Canonicalize *before* invoking Auth.js.
+ *
+ * Case folds for App Router paths also live here (not next.config redirects):
+ * Next's redirects() matcher is case-insensitive, so `/Materials` → `/materials`
+ * would infinite-loop on the already-lowercase `/materials`.
  */
 const { auth } = NextAuth(authConfig);
 
@@ -78,12 +82,23 @@ function canonicalizeRequest(request: NextRequest): NextResponse | null {
   }
 
   const folded = foldKnownPathcase(url.pathname);
-  if (folded) {
+  if (folded && folded !== url.pathname) {
     url.pathname = folded;
     changed = true;
   }
 
   if (!changed) return null;
+
+  // Guard against no-op 307s (same path+host) which browsers report as
+  // ERR_TOO_MANY_REDIRECTS.
+  if (
+    url.pathname === request.nextUrl.pathname &&
+    url.hostname === request.nextUrl.hostname &&
+    url.port === request.nextUrl.port
+  ) {
+    return null;
+  }
+
   return NextResponse.redirect(url);
 }
 
