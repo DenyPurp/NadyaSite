@@ -20,6 +20,7 @@ export const authConfig = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.login = user.login;
         token.role = user.role as Role;
         token.displayName = user.displayName;
       }
@@ -27,7 +28,8 @@ export const authConfig = {
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = token.id as string;
+        session.user.id = (token.id ?? token.sub) as string;
+        session.user.login = (token.login as string | undefined) ?? "";
         session.user.role = token.role as Role;
         session.user.displayName = token.displayName as string;
       }

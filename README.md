@@ -66,6 +66,25 @@ AUTH_URL=http://localhost:3000
 
 Seed идемпотентен: повторный запуск обновляет тех же пользователей по `login`.
 
+**«Мои курсы»** строится из `Enrollment` (не из уроков). Seed записывает только **`student1`**; у **`student2`** курсов нет, пока учитель не запишет его в админке.
+
+Сессия JWT хранит `user.id`. После `migrate reset`, смены `DATABASE_URL` или пересоздания БД старый cookie может указывать на чужой/удалённый id — «Мои курсы» пустые при живом seed. Выйдите и войдите снова (или очистите cookies для `localhost:3000`).
+
+### После `git pull` (Windows) — пустые «Мои курсы»
+
+```bat
+git pull
+npm install
+npx prisma migrate deploy
+npx prisma db seed
+rmdir /s /q .next
+npm run dev
+```
+
+1. Выйти из старой сессии (или очистить cookies `localhost:3000`), войти как `student1` / `student321`.
+2. Должен появиться **General English B1**.
+3. Если пусто: тот же `DATABASE_URL` в `.env`, что и для seed; `teacher` / `teacher123` → **Курсы и материалы** / **Ученики** → **Записать ученика** → снова войти учеником.
+
 ## Auth.js
 
 Credentials (логин/пароль) в `src/auth.ts`, route `src/app/api/auth/[...nextauth]/route.ts`.
@@ -74,6 +93,6 @@ Credentials (логин/пароль) в `src/auth.ts`, route `src/app/api/auth/
 - После входа: ученик → `/` (приветствие, компактный календарь, ДЗ, цели); учитель → `/admin`
 - Защита маршрутов: `src/proxy.ts` (Next.js 16; бывший middleware) + `src/auth.config.ts` (роль `TEACHER` для `/admin`)
 - Выход: кнопка «Выйти»
-- Seed для `student1`: курс, уроки, материалы, домашние задания (`Homework`) и цели (`Goal`) с прогрессом
+- Seed для `student1`: курс + **enrollment**, уроки, материалы, домашние задания (`Homework`) и цели (`Goal`) с прогрессом
 - Временный переключатель сезона на главной ученика (cookie override) — только для теста палитры
 - Выдачи 10/20 (`AssignmentIssue`) — зарезервированная панель на дашборде, без CRUD в этой версии

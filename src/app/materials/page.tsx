@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
-import { auth } from "@/auth";
 import { LogoutButton } from "@/components/logout-button";
 import { SeasonSwitcher } from "@/components/season-switcher";
 import { StudentMaterials } from "@/components/student-materials";
@@ -12,23 +12,21 @@ import {
   getNaturalSeason,
   readSeasonOverride,
 } from "@/lib/season";
+import { requireSessionUser } from "@/lib/session-user";
 
 async function MaterialsBody() {
-  const session = await auth();
+  await connection();
+  const user = await requireSessionUser();
 
-  if (!session?.user?.id) {
-    redirect("/login");
-  }
-
-  if (session.user.role === Role.TEACHER) {
+  if (user.role === Role.TEACHER) {
     redirect("/admin");
   }
 
-  if (session.user.role !== Role.STUDENT) {
+  if (user.role !== Role.STUDENT) {
     redirect("/login");
   }
 
-  const materials = await getStudentMaterials(session.user.id);
+  const materials = await getStudentMaterials(user.id);
 
   return (
     <div className="dash materials-page">

@@ -95,23 +95,32 @@ export type StudentCourseDTO = {
 export async function getStudentCourses(
   studentId: string,
 ): Promise<StudentCourseDTO[]> {
-  const [rows, materials] = await Promise.all([
-    prisma.enrollment.findMany({
-      where: { studentId },
-      orderBy: { createdAt: "asc" },
-      select: {
-        id: true,
-        course: {
-          select: {
-            id: true,
-            title: true,
-            description: true,
-          },
+  // Enrollments first — materials must not blank the course list if they fail.
+  const rows = await prisma.enrollment.findMany({
+    where: { studentId },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      course: {
+        select: {
+          id: true,
+          title: true,
+          description: true,
         },
       },
-    }),
-    getStudentMaterials(studentId),
-  ]);
+    },
+  });
+
+  if (rows.length === 0) {
+    return [];
+  }
+
+  let materials: StudentMaterialDTO[] = [];
+  try {
+    materials = await getStudentMaterials(studentId);
+  } catch (error) {
+    console.error("[dashboard] getStudentMaterials failed", error);
+  }
 
   const byCourse = new Map<string, StudentMaterialDTO[]>();
   for (const material of materials) {
