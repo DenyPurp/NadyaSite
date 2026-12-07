@@ -132,6 +132,7 @@ export async function getStudentCourses(
 
   return rows.map((row) => {
     const courseMaterials = byCourse.get(row.course.id) ?? [];
+    // Count and list share one array — never show a bare count without items.
     return {
       enrollmentId: row.id,
       courseId: row.course.id,

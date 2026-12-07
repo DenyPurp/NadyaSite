@@ -25,6 +25,9 @@ import {
 } from "@/lib/season";
 import { requireSessionUser } from "@/lib/session-user";
 
+/** Request-bound dashboard — skip instant-nav shell validation. */
+export const instant = false;
+
 async function StudentHome() {
   // Request-time only — avoid Partial Prerender treating the dash as static.
   await connection();

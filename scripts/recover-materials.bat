@@ -70,6 +70,7 @@ echo.
 echo [8/8] Starting npm run dev...
 echo After boot: run  npm run diagnose:materials
 echo Login as student1 / student321, then open /student/materials
-echo   (alias; /materials should also work)
+echo   (alias; /materials should also work — if browser says
+echo    ERR_TOO_MANY_REDIRECTS on /materials, pull this fix and wipe .next)
 echo.
 call npm run dev
