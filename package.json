@@ -10,7 +10,8 @@
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
-    "prisma:seed": "prisma db seed"
+    "prisma:seed": "prisma db seed",
+    "diagnose:materials": "node scripts/diagnose-materials.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

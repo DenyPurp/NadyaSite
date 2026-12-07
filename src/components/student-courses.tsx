@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { StudentCourseDTO } from "@/lib/dashboard";
 import { StudentMaterialItem } from "@/components/student-material-item";
 
@@ -19,9 +18,11 @@ export function StudentCourses({ courses }: StudentCoursesProps) {
           Мои курсы
         </h2>
         {totalMaterials > 0 ? (
-          <Link href="/materials" className="student-courses-all">
+          // Hard navigation: soft Link + Partial Prefetch has shown a false
+          // not-found shell on Windows Turbopack when /materials was newly pulled.
+          <a href="/student/materials" className="student-courses-all">
             Все материалы
-          </Link>
+          </a>
         ) : null}
       </div>
       {courses.length === 0 ? (
@@ -54,12 +55,12 @@ export function StudentCourses({ courses }: StudentCoursesProps) {
                     ))}
                   </ul>
                   {course.materials.length > 4 ? (
-                    <Link
-                      href={`/materials#course-${course.courseId}`}
+                    <a
+                      href={`/student/materials#course-${course.courseId}`}
                       className="student-courses-more"
                     >
                       Ещё {course.materials.length - 4} на странице материалов
-                    </Link>
+                    </a>
                   ) : null}
                 </>
               )}
