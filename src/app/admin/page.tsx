@@ -27,7 +27,7 @@ import { AdminForm } from "@/components/admin-form";
 import { AdminTabs } from "@/components/admin-tabs";
 import { FileDropzone } from "@/components/file-dropzone";
 import { GoalProgressControl } from "@/components/goal-progress-control";
-import { LogoutButton } from "@/components/logout-button";
+import { SiteNav } from "@/components/site-nav";
 import { StudentAccounts } from "@/components/student-accounts";
 import {
   getChestMissingReminders,
@@ -1143,10 +1143,7 @@ async function AdminBody() {
 export default function AdminPage() {
   return (
     <main className="home-stage home-stage--admin">
-      <header className="home-bar home-bar--dash">
-        <p className="admin-brand-mini">Cozy English with Nadya</p>
-        <LogoutButton />
-      </header>
+      <SiteNav variant="teacher" />
       <Suspense
         fallback={
           <div className="admin">

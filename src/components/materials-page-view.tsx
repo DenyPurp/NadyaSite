@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Role } from "@prisma/client";
-import { LogoutButton } from "@/components/logout-button";
+import { SiteNav } from "@/components/site-nav";
 import { StudentMaterials } from "@/components/student-materials";
 import { getStudentMaterials } from "@/lib/materials";
 import { requireSessionUser } from "@/lib/session-user";
@@ -17,12 +16,7 @@ function MaterialsChrome({
 }) {
   return (
     <main className="home-stage home-stage--dash" data-nadya-route="materials">
-      <header className="home-bar home-bar--dash">
-        <Link href="/" className="practice-back">
-          ← Кабинет
-        </Link>
-        <LogoutButton />
-      </header>
+      <SiteNav variant="student" />
       <div className="dash materials-page">
         <header className="dash-greeting-block">
           <h1 className="greeting dash-greeting">Материалы</h1>

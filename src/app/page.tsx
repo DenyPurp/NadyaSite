@@ -5,9 +5,9 @@ import { Role } from "@prisma/client";
 import { AssignmentReserve } from "@/components/assignment-reserve";
 import { GoalsList } from "@/components/goals-list";
 import { HomeworkList } from "@/components/homework-list";
-import { LogoutButton } from "@/components/logout-button";
 import { PracticePanel } from "@/components/practice-panel";
 import { SeasonSwitcher } from "@/components/season-switcher";
+import { SiteNav, SiteNavFallback } from "@/components/site-nav";
 import { StudentCalendar } from "@/components/student-calendar";
 import { StudentCourses } from "@/components/student-courses";
 import { WishWordRoll } from "@/components/wish-word-roll";
@@ -105,27 +105,23 @@ async function HomeControls() {
   const overridden = Boolean(override);
 
   return (
-    <header className="home-bar home-bar--dash">
-      <SeasonSwitcher
-        season={season}
-        naturalSeason={naturalSeason}
-        overridden={overridden}
-      />
-      <LogoutButton />
-    </header>
+    <SiteNav
+      variant="student"
+      trailing={
+        <SeasonSwitcher
+          season={season}
+          naturalSeason={naturalSeason}
+          overridden={overridden}
+        />
+      }
+    />
   );
 }
 
 export default function HomePage() {
   return (
     <main className="home-stage home-stage--dash">
-      <Suspense
-        fallback={
-          <header className="home-bar home-bar--dash">
-            <LogoutButton />
-          </header>
-        }
-      >
+      <Suspense fallback={<SiteNavFallback variant="student" />}>
         <HomeControls />
       </Suspense>
       <Suspense fallback={<HomeFallback />}>
