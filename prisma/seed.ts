@@ -192,6 +192,11 @@ async function main() {
   }
 
   await prisma.material.deleteMany({ where: { courseId: course.id } });
+  const firstLesson = await prisma.lesson.findFirst({
+    where: { studentId: student1.id, courseId: course.id },
+    orderBy: { date: "desc" },
+    select: { id: true },
+  });
   await prisma.material.create({
     data: {
       title: "Present Perfect — шпаргалка",
@@ -199,6 +204,7 @@ async function main() {
       content:
         "already / yet / just. Have/Has + V3. Анна: повторить for/since на 5 своих примерах.",
       courseId: course.id,
+      lessonId: firstLesson?.id ?? null,
     },
   });
   await prisma.material.create({
@@ -207,6 +213,16 @@ async function main() {
       type: "LINK",
       content: "Список из 20 слов: boarding pass, gate, delay…",
       fileUrl: "https://example.com/travel-vocab",
+      courseId: course.id,
+    },
+  });
+  await prisma.material.create({
+    data: {
+      title: "Irregular verbs — памятка PDF",
+      type: "FILE",
+      content: "Краткая таблица неправильных глаголов для повторения.",
+      fileUrl:
+        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
       courseId: course.id,
     },
   });

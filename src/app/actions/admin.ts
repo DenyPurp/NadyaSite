@@ -151,9 +151,30 @@ export async function createMaterialAction(
   const linkUrl = String(formData.get("linkUrl") ?? "").trim();
   const fileUrl = uploadedUrl || linkUrl;
   const courseId = String(formData.get("courseId") ?? "").trim();
+  const lessonId = String(formData.get("lessonId") ?? "").trim();
 
   if (!title || !courseId) {
     return { error: "Укажите название и курс." };
+  }
+
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { id: true },
+  });
+  if (!course) {
+    return { error: "Курс не найден." };
+  }
+
+  let resolvedLessonId: string | null = null;
+  if (lessonId) {
+    const lesson = await prisma.lesson.findFirst({
+      where: { id: lessonId, courseId },
+      select: { id: true },
+    });
+    if (!lesson) {
+      return { error: "Урок не найден или не принадлежит этому курсу." };
+    }
+    resolvedLessonId = lesson.id;
   }
 
   let type =
@@ -174,10 +195,13 @@ export async function createMaterialAction(
       content: content || null,
       fileUrl: fileUrl || null,
       courseId,
+      lessonId: resolvedLessonId,
     },
   });
 
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/materials");
   return { ok: true, message: "Материал добавлен." };
 }
 
@@ -196,6 +220,8 @@ export async function deleteMaterialAction(
 
   await prisma.material.delete({ where: { id } });
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/materials");
   return { ok: true, message: "Материал удалён." };
 }
 

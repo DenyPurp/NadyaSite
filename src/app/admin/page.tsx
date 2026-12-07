@@ -87,7 +87,17 @@ async function AdminBody() {
     }),
     prisma.material.findMany({
       orderBy: { createdAt: "desc" },
-      include: { course: { select: { title: true } } },
+      include: {
+        course: { select: { title: true } },
+        lesson: {
+          select: {
+            id: true,
+            topic: true,
+            date: true,
+            student: { select: { displayName: true } },
+          },
+        },
+      },
       take: 40,
     }),
     prisma.lesson.findMany({
@@ -421,6 +431,10 @@ async function AdminBody() {
         <h2 id="materials-h" className="admin-section-title">
           Теоретические материалы
         </h2>
+        <p className="admin-note">
+          Материал всегда к курсу. Урок — по желанию: тогда его видит только
+          ученик этого урока. Без урока материал открыт всем записанным на курс.
+        </p>
         <AdminForm action={createMaterialAction} submitLabel="Добавить материал">
           <div className="field">
             <label htmlFor="mat-course">Курс</label>
@@ -433,6 +447,21 @@ async function AdminBody() {
                   {c.title}
                 </option>
               ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="mat-lesson">Урок (необязательно)</label>
+            <select id="mat-lesson" name="lessonId" defaultValue="">
+              <option value="">Только к курсу</option>
+              {lessons.map((lesson) => {
+                const day = lessonDateKey(lesson.date);
+                return (
+                  <option key={lesson.id} value={lesson.id}>
+                    {day} · {lesson.student.displayName} · {lesson.topic} (
+                    {lesson.course.title})
+                  </option>
+                );
+              })}
             </select>
           </div>
           <div className="field">
@@ -466,6 +495,9 @@ async function AdminBody() {
                 <span className="admin-meta">
                   {" "}
                   · {mat.type} · {mat.course?.title ?? "без курса"}
+                  {mat.lesson
+                    ? ` · урок ${lessonDateKey(mat.lesson.date)} (${mat.lesson.student.displayName})`
+                    : ""}
                 </span>
               </p>
               {mat.content ? (
