@@ -11,6 +11,7 @@ import { SeasonSwitcher } from "@/components/season-switcher";
 import { StudentCalendar } from "@/components/student-calendar";
 import { StudentCourses } from "@/components/student-courses";
 import { WishWordRoll } from "@/components/wish-word-roll";
+import { getStudentChest } from "@/lib/chest";
 import {
   getStudentCourses,
   getStudentGoals,
@@ -39,11 +40,12 @@ async function StudentHome() {
   }
 
   const todayKey = moscowTodayKey();
-  const [lessons, homework, goals, courses] = await Promise.all([
+  const [lessons, homework, goals, courses, chest] = await Promise.all([
     getStudentLessons(user.id),
     getStudentHomework(user.id),
     getStudentGoals(user.id),
     getStudentCourses(user.id),
+    getStudentChest(user.id, todayKey),
   ]);
 
   return (
@@ -73,7 +75,7 @@ async function StudentHome() {
         <GoalsList goals={goals} />
         <div className="dash-bottom-side">
           <PracticePanel />
-          <AssignmentReserve />
+          <AssignmentReserve chest={chest} />
         </div>
       </div>
     </div>

@@ -1,17 +1,11 @@
-/** Reserved panel for 10th/20th AssignmentIssue выдачи — placeholder only. */
-export function AssignmentReserve() {
-  return (
-    <section
-      className="dash-panel dash-reserve"
-      aria-labelledby="reserve-heading"
-    >
-      <h2 id="reserve-heading" className="dash-panel-title">
-        Выдача 10 / 20
-      </h2>
-      <p className="dash-empty">
-        Здесь появятся задания, которые выдаются 10-го и 20-го числа. Пока
-        панель зарезервирована.
-      </p>
-    </section>
-  );
+import { ChestPanel } from "@/components/chest-panel";
+import type { StudentChestDTO } from "@/lib/chest";
+
+type AssignmentReserveProps = {
+  chest: StudentChestDTO;
+};
+
+/** Dashboard 10/20 chest block — locked until open day, then photo + done. */
+export function AssignmentReserve({ chest }: AssignmentReserveProps) {
+  return <ChestPanel chest={chest} />;
 }

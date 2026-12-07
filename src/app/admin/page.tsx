@@ -2,12 +2,14 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
 import {
+  createChestAssignmentAction,
   createCourseAction,
   createGoalAction,
   createHomeworkAction,
   createLessonAction,
   createMaterialAction,
   createStudentAction,
+  deleteChestAssignmentAction,
   deleteCourseAction,
   deleteGoalAction,
   deleteHomeworkAction,
@@ -25,7 +27,15 @@ import { FileDropzone } from "@/components/file-dropzone";
 import { GoalProgressPicker } from "@/components/goal-progress-picker";
 import { LogoutButton } from "@/components/logout-button";
 import { StudentAccounts } from "@/components/student-accounts";
-import { lessonDateKey } from "@/lib/moscow-time";
+import {
+  getChestMissingReminders,
+  listChestIssuesForAdmin,
+} from "@/lib/chest";
+import {
+  lessonDateKey,
+  moscowTodayKey,
+  upcomingChestOpenOptions,
+} from "@/lib/moscow-time";
 import { prisma } from "@/lib/prisma";
 
 async function AdminBody() {
@@ -39,6 +49,7 @@ async function AdminBody() {
     redirect("/");
   }
 
+  const todayKey = moscowTodayKey();
   const [
     courses,
     students,
@@ -47,6 +58,8 @@ async function AdminBody() {
     homeworks,
     goals,
     enrollmentCount,
+    chestIssues,
+    chestReminders,
   ] = await Promise.all([
     prisma.course.findMany({
       orderBy: { createdAt: "asc" },
@@ -130,7 +143,11 @@ async function AdminBody() {
       take: 40,
     }),
     prisma.enrollment.count(),
+    listChestIssuesForAdmin(),
+    getChestMissingReminders(todayKey),
   ]);
+
+  const chestOpenOptions = upcomingChestOpenOptions(todayKey);
 
   const studentRows = students.map((s) => ({
     id: s.id,
@@ -162,63 +179,95 @@ async function AdminBody() {
   }));
 
   const homePanel = (
-    <section className="admin-section admin-section--wide" aria-labelledby="stats-h">
-      <h2 id="stats-h" className="admin-section-title">
-        Отчёт и статистика
-      </h2>
-      <p className="admin-note">
-        Сводка по текущим данным кабинета Cozy English with Nadya.
-      </p>
-      <dl className="admin-stats">
-        <div className="admin-stat">
-          <dt>Ученики</dt>
-          <dd>{students.length}</dd>
-        </div>
-        <div className="admin-stat">
-          <dt>Курсы</dt>
-          <dd>{courses.length}</dd>
-        </div>
-        <div className="admin-stat">
-          <dt>Записи на курсы</dt>
-          <dd>{enrollmentCount}</dd>
-        </div>
-        <div className="admin-stat">
-          <dt>Материалы</dt>
-          <dd>{materials.length}</dd>
-        </div>
-        <div className="admin-stat">
-          <dt>Уроки</dt>
-          <dd>{lessons.length}</dd>
-        </div>
-        <div className="admin-stat">
-          <dt>ДЗ открыто</dt>
-          <dd>{hwOpen}</dd>
-        </div>
-        <div className="admin-stat">
-          <dt>ДЗ сдано</dt>
-          <dd>{hwDone}</dd>
-        </div>
-        <div className="admin-stat admin-stat--wide">
-          <dt>Выполнение ДЗ (по вложениям)</dt>
-          <dd>
-            <div
-              className="admin-stat-bar"
-              role="progressbar"
-              aria-valuenow={hwCompletionPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Доля сданных домашних заданий"
-            >
-              <span
-                className="admin-stat-bar-fill"
-                style={{ width: `${hwCompletionPct}%` }}
-              />
-            </div>
-            <span className="admin-stat-bar-label">{hwCompletionPct}%</span>
-          </dd>
-        </div>
-      </dl>
-    </section>
+    <>
+      {chestReminders.length > 0 ? (
+        <section
+          className="admin-section admin-section--wide admin-chest-reminder"
+          aria-labelledby="chest-remind-h"
+        >
+          <h2 id="chest-remind-h" className="admin-section-title">
+            Напоминание: выдача 10 / 20
+          </h2>
+          <p className="admin-note">
+            До открытия {chestReminders[0]!.openLabel} нет фото у{" "}
+            {chestReminders.length}{" "}
+            {chestReminders.length === 1 ? "ученика" : "учеников"}. Загрузите на
+            вкладке ДЗ.
+          </p>
+          <ul className="admin-chest-reminder-list">
+            {chestReminders.map((r) => (
+              <li key={r.studentId}>
+                {r.studentName} ({r.studentLogin})
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <section
+        className="admin-section admin-section--wide"
+        aria-labelledby="stats-h"
+      >
+        <h2 id="stats-h" className="admin-section-title">
+          Отчёт и статистика
+        </h2>
+        <p className="admin-note">
+          Сводка по текущим данным кабинета Cozy English with Nadya.
+        </p>
+        <dl className="admin-stats">
+          <div className="admin-stat">
+            <dt>Ученики</dt>
+            <dd>{students.length}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>Курсы</dt>
+            <dd>{courses.length}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>Записи на курсы</dt>
+            <dd>{enrollmentCount}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>Материалы</dt>
+            <dd>{materials.length}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>Уроки</dt>
+            <dd>{lessons.length}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>ДЗ открыто</dt>
+            <dd>{hwOpen}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>ДЗ сдано</dt>
+            <dd>{hwDone}</dd>
+          </div>
+          <div className="admin-stat">
+            <dt>Без фото 10/20</dt>
+            <dd>{chestReminders.length}</dd>
+          </div>
+          <div className="admin-stat admin-stat--wide">
+            <dt>Выполнение ДЗ (по вложениям)</dt>
+            <dd>
+              <div
+                className="admin-stat-bar"
+                role="progressbar"
+                aria-valuenow={hwCompletionPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Доля сданных домашних заданий"
+              >
+                <span
+                  className="admin-stat-bar-fill"
+                  style={{ width: `${hwCompletionPct}%` }}
+                />
+              </div>
+              <span className="admin-stat-bar-label">{hwCompletionPct}%</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </>
   );
 
   const studentsPanel = (
@@ -715,83 +764,207 @@ async function AdminBody() {
 
   const homeworkPanel = (
     <div className="admin-hw-layout">
-      <section
-        className="admin-section admin-section--wide"
-        aria-labelledby="hw-list-h"
-      >
-        <h2 id="hw-list-h" className="admin-section-title">
-          Назначенные ДЗ
-        </h2>
-        {homeworks.length === 0 ? (
-          <p className="admin-note">Пока нет домашних заданий.</p>
-        ) : (
-          <ul className="admin-list admin-list--hw">
-            {homeworks.map((hw) => (
-              <li key={hw.id} className="admin-list-item">
-                <p className="admin-item-title">
-                  {lessonDateKey(hw.date)} : {hw.title}
-                </p>
-                <p className="admin-meta">
-                  {hw.student.displayName} ({hw.student.login})
-                  {hw.submissions.length > 0 ? " · сдано" : " · открыто"}
-                </p>
-                {hw.description ? (
-                  <p className="admin-item-body">{hw.description}</p>
-                ) : null}
-                {hw.submissions.length > 0 ? (
-                  <div className="admin-hw-subs">
-                    <p className="admin-meta">Ответ ученика:</p>
-                    <ul className="admin-hw-files">
-                      {hw.submissions.map((sub) => (
-                        <li key={sub.id}>
-                          <a
-                            href={sub.fileUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            download={sub.fileName}
-                            className="admin-hw-file-link"
-                          >
-                            {sub.fileName}
-                          </a>
-                          <span className="admin-meta">
-                            {" "}
-                            ·{" "}
-                            {sub.submittedAt.toLocaleString("ru-RU", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <p className="admin-meta">Вложений пока нет.</p>
-                )}
-                <AdminForm
-                  action={deleteHomeworkAction}
-                  submitLabel="Удалить ДЗ"
-                  danger
-                  confirmMessage={`Удалить задание «${hw.title}»?`}
-                  className="admin-form admin-form--row"
-                >
-                  <input type="hidden" name="id" value={hw.id} />
-                </AdminForm>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="admin-hw-main">
+        {chestReminders.length > 0 ? (
+          <section
+            className="admin-section admin-section--wide admin-chest-reminder"
+            aria-labelledby="hw-chest-remind-h"
+          >
+            <h2 id="hw-chest-remind-h" className="admin-section-title">
+              Нет фото к ближайшему 10 / 20
+            </h2>
+            <p className="admin-note">
+              Открытие {chestReminders[0]!.openLabel}. Загрузите фото ниже —
+              ученик увидит его только в день открытия.
+            </p>
+            <ul className="admin-chest-reminder-list">
+              {chestReminders.map((r) => (
+                <li key={r.studentId}>
+                  {r.studentName} ({r.studentLogin})
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <section
+          className="admin-section admin-section--wide"
+          aria-labelledby="chest-list-h"
+        >
+          <h2 id="chest-list-h" className="admin-section-title">
+            Выдачи 10 / 20
+          </h2>
+          {chestIssues.length === 0 ? (
+            <p className="admin-note">
+              Пока нет выдач. Выберите ученика, дату 10 или 20 и загрузите фото.
+            </p>
+          ) : (
+            <ul className="admin-list admin-list--hw">
+              {chestIssues.map((issue) => (
+                <li key={issue.id} className="admin-list-item">
+                  <p className="admin-item-title">
+                    {issue.issueDayKey} · сундук
+                  </p>
+                  <p className="admin-meta">
+                    {issue.studentName} ({issue.studentLogin})
+                    {issue.completedAt ? " · выполнено" : " · ожидает"}
+                  </p>
+                  <p className="admin-meta">
+                    <a
+                      href={issue.photoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="admin-hw-file-link"
+                    >
+                      Фото задания
+                    </a>
+                  </p>
+                  <AdminForm
+                    action={deleteChestAssignmentAction}
+                    submitLabel="Удалить выдачу"
+                    danger
+                    confirmMessage={`Удалить выдачу на ${issue.issueDayKey}?`}
+                    className="admin-form admin-form--row"
+                  >
+                    <input type="hidden" name="id" value={issue.id} />
+                  </AdminForm>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section
+          className="admin-section admin-section--wide"
+          aria-labelledby="hw-list-h"
+        >
+          <h2 id="hw-list-h" className="admin-section-title">
+            Назначенные ДЗ
+          </h2>
+          {homeworks.length === 0 ? (
+            <p className="admin-note">Пока нет домашних заданий.</p>
+          ) : (
+            <ul className="admin-list admin-list--hw">
+              {homeworks.map((hw) => (
+                <li key={hw.id} className="admin-list-item">
+                  <p className="admin-item-title">
+                    {lessonDateKey(hw.date)} : {hw.title}
+                  </p>
+                  <p className="admin-meta">
+                    {hw.student.displayName} ({hw.student.login})
+                    {hw.submissions.length > 0 ? " · сдано" : " · открыто"}
+                  </p>
+                  {hw.description ? (
+                    <p className="admin-item-body">{hw.description}</p>
+                  ) : null}
+                  {hw.submissions.length > 0 ? (
+                    <div className="admin-hw-subs">
+                      <p className="admin-meta">Ответ ученика:</p>
+                      <ul className="admin-hw-files">
+                        {hw.submissions.map((sub) => (
+                          <li key={sub.id}>
+                            <a
+                              href={sub.fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              download={sub.fileName}
+                              className="admin-hw-file-link"
+                            >
+                              {sub.fileName}
+                            </a>
+                            <span className="admin-meta">
+                              {" "}
+                              ·{" "}
+                              {sub.submittedAt.toLocaleString("ru-RU", {
+                                day: "2-digit",
+                                month: "2-digit",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <p className="admin-meta">Вложений пока нет.</p>
+                  )}
+                  <AdminForm
+                    action={deleteHomeworkAction}
+                    submitLabel="Удалить ДЗ"
+                    danger
+                    confirmMessage={`Удалить задание «${hw.title}»?`}
+                    className="admin-form admin-form--row"
+                  >
+                    <input type="hidden" name="id" value={hw.id} />
+                  </AdminForm>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       <aside className="admin-hw-side">
+        <section className="admin-section" aria-labelledby="chest-add-h">
+          <h2 id="chest-add-h" className="admin-section-title">
+            Сундук 10 / 20
+          </h2>
+          <p className="admin-note">
+            Фото на календарный день 10 или 20 (Europe/Moscow). Без банка и
+            cron — только ручная загрузка. Ученик видит фото с дня открытия.
+          </p>
+          <AdminForm
+            action={createChestAssignmentAction}
+            submitLabel="Сохранить выдачу"
+          >
+            <div className="field">
+              <label htmlFor="chest-student">Ученик</label>
+              <select
+                id="chest-student"
+                name="studentId"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Выберите ученика
+                </option>
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.displayName} ({s.login})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="chest-open">Дата открытия</label>
+              <select
+                id="chest-open"
+                name="openDayKey"
+                required
+                defaultValue={chestOpenOptions[0]?.dayKey ?? ""}
+              >
+                {chestOpenOptions.map((opt) => (
+                  <option key={opt.dayKey} value={opt.dayKey}>
+                    {opt.dayKey} — {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <FileDropzone
+              label="Фото задания"
+              name="chestPhoto"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
+            />
+          </AdminForm>
+        </section>
+
         <section className="admin-section" aria-labelledby="hw-add-h">
           <h2 id="hw-add-h" className="admin-section-title">
             Назначить ДЗ
           </h2>
           <p className="admin-note">
-            Задания с датой для списка ученика. Выдачи 10/20 — отдельно, позже.
+            Обычные задания с датой для списка ученика (не сундук 10/20).
           </p>
           <AdminForm action={createHomeworkAction} submitLabel="Назначить ДЗ">
             <div className="field">

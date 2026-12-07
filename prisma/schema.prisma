@@ -125,20 +125,24 @@ model AssignmentTemplate {
   items AssignmentItem[]
 }
 
-/// Выдача заданий ученику на 10/20 число (идемпотентно по studentId + issueDate)
+/// Выдача 10/20: фото на календарный день открытия (Europe/Moscow), без банка и cron
 model AssignmentIssue {
-  id        String    @id @default(cuid())
-  studentId String
-  issueDate DateTime  @db.Date
-  viewedAt  DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id          String    @id @default(cuid())
+  studentId   String
+  issueDate   DateTime  @db.Date
+  /// Фото задания; ученик видит только с issueDate (календарный день МСК)
+  photoUrl    String
+  viewedAt    DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   student User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
   items   AssignmentItem[]
 
   @@unique([studentId, issueDate])
   @@index([issueDate])
+  @@index([studentId, completedAt])
 }
 
 /// Конкретные пункты выдачи (из шаблонов по темам за период)

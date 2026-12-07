@@ -78,3 +78,76 @@ export function formatLongDay(dayKey: string): string {
   const label = longDateFormatter.format(new Date(Date.UTC(year, month - 1, day)));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
+
+/** Calendar open days for 10/20 chest assignments (Europe/Moscow civil dates). */
+export const CHEST_OPEN_DAYS = [10, 20] as const;
+
+export function isChestOpenDay(day: number): boolean {
+  return day === 10 || day === 20;
+}
+
+function dayKeyFromParts(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Next 10/20 open day on or after `dayKey` (same civil calendar). */
+export function nextChestOpenDayKey(dayKey: string): string {
+  const { year, month, day } = partsFromDayKey(dayKey);
+  for (const open of CHEST_OPEN_DAYS) {
+    if (day <= open) {
+      return dayKeyFromParts(year, month, open);
+    }
+  }
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
+  return dayKeyFromParts(nextYear, nextMonth, 10);
+}
+
+/** The following 10/20 slot after a given open day. */
+export function followingChestOpenDayKey(openDayKey: string): string {
+  const { year, month, day } = partsFromDayKey(openDayKey);
+  if (day === 10) {
+    return dayKeyFromParts(year, month, 20);
+  }
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
+  return dayKeyFromParts(nextYear, nextMonth, 10);
+}
+
+/** Short Russian label: «10 числа» / «20 числа» (+ месяц if not current). */
+export function formatChestOpenLabel(
+  openDayKey: string,
+  todayKey: string = moscowTodayKey(),
+): string {
+  const open = partsFromDayKey(openDayKey);
+  const today = partsFromDayKey(todayKey);
+  const dayWord = `${open.day} числа`;
+  if (open.year === today.year && open.month === today.month) {
+    return dayWord;
+  }
+  if (
+    (open.year === today.year && open.month === today.month + 1) ||
+    (today.month === 12 && open.year === today.year + 1 && open.month === 1)
+  ) {
+    return `${dayWord} следующего месяца`;
+  }
+  const monthLabel = formatMonthTitle(open.year, open.month);
+  return `${dayWord} (${monthLabel})`;
+}
+
+/** Teacher form options: upcoming 10/20 dates (current + next slots). */
+export function upcomingChestOpenOptions(
+  todayKey: string = moscowTodayKey(),
+  count = 4,
+): { dayKey: string; label: string }[] {
+  const options: { dayKey: string; label: string }[] = [];
+  let cursor = nextChestOpenDayKey(todayKey);
+  for (let i = 0; i < count; i += 1) {
+    options.push({
+      dayKey: cursor,
+      label: formatChestOpenLabel(cursor, todayKey),
+    });
+    cursor = followingChestOpenDayKey(cursor);
+  }
+  return options;
+}
