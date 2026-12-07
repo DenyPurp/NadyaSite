@@ -5,6 +5,7 @@ import {
   updateGoalProgressAction,
   type AdminActionState,
 } from "@/app/actions/admin";
+import { goalStatusFromProgress } from "@/lib/goals";
 
 type GoalProgressControlProps = {
   goalId: string;
@@ -44,9 +45,17 @@ export function GoalProgressControl({
     });
   }
 
+  const status = goalStatusFromProgress(progress);
+
   return (
     <div className="goal-progress-control">
       <div className="goal-head">
+        <span
+          className={`goal-status goal-status--${status.id}`}
+          data-status={status.id}
+        >
+          {status.label}
+        </span>
         <span className="goal-pct">{progress}%</span>
       </div>
       <div
@@ -55,7 +64,7 @@ export function GoalProgressControl({
         aria-valuenow={progress}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label="Прогресс цели"
+        aria-label={`Прогресс цели: ${status.label}`}
       >
         <span className="goal-bar-fill" style={{ width: `${progress}%` }} />
       </div>

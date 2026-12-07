@@ -950,6 +950,26 @@ button.calendar-cell:not(:disabled):hover {
   flex-shrink: 0;
 }
 
+.goal-status {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+.goal-status--not_started {
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.goal-status--in_progress {
+  color: var(--midnight-green, #105666);
+}
+
+.goal-status--done {
+  color: var(--moss-deep, #0a3323);
+  font-weight: 600;
+}
+
 .goal-bar {
   height: 0.45rem;
   border-radius: 999px;
@@ -2231,30 +2251,37 @@ button.calendar-cell:not(:disabled):hover {
   margin-top: 0.35rem;
 }
 
-.admin-hw-layout {
+.admin-hw-layout,
+.admin-goals-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.9fr);
   gap: clamp(1.25rem, 3vw, 2rem);
   align-items: start;
 }
 
-.admin-hw-side {
+.admin-hw-side,
+.admin-goals-side {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   min-width: 0;
 }
 
-.admin-list--hw {
+.admin-list--hw,
+.admin-list--goals {
   max-height: min(70vh, 42rem);
   overflow: auto;
   padding-right: 0.35rem;
 }
 
-.goal-progress-picker {
+.admin-goal-item {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.55rem;
+}
+
+.admin-goal-item .goal-status {
+  display: inline;
 }
 
 .dash-top-side {
@@ -2621,7 +2648,8 @@ button.calendar-cell:not(:disabled):hover {
   .dash-top,
   .dash-bottom,
   .admin-grid,
-  .admin-hw-layout {
+  .admin-hw-layout,
+  .admin-goals-layout {
     grid-template-columns: 1fr;
   }
 

@@ -256,10 +256,11 @@ async function main() {
   }
 
   await prisma.goal.deleteMany({ where: { studentId: student1.id } });
+  // Mix of statuses for dashboard demo: not started / in progress / done.
   const goals = [
     { title: "Уверенный Present Perfect в речи", progress: 55 },
-    { title: "Словарный запас travel B1", progress: 40 },
-    { title: "Письмо учителю 80–100 слов без грубых ошибок", progress: 70 },
+    { title: "Словарный запас travel B1", progress: 0 },
+    { title: "Письмо учителю 80–100 слов без грубых ошибок", progress: 100 },
   ];
   for (const goal of goals) {
     await prisma.goal.create({

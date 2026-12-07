@@ -13,7 +13,8 @@ export type AdminTabId =
   | "students"
   | "courses"
   | "lessons"
-  | "homework";
+  | "homework"
+  | "goals";
 
 const TABS: { id: AdminTabId; label: string }[] = [
   { id: "home", label: "Отчёт" },
@@ -21,7 +22,10 @@ const TABS: { id: AdminTabId; label: string }[] = [
   { id: "courses", label: "Курсы и материалы" },
   { id: "lessons", label: "Уроки" },
   { id: "homework", label: "ДЗ" },
+  { id: "goals", label: "Цели" },
 ];
+
+const TAB_IDS = new Set<AdminTabId>(TABS.map((t) => t.id));
 
 type AdminTabsProps = {
   panels: Record<AdminTabId, ReactNode>;
@@ -31,14 +35,8 @@ type AdminTabsProps = {
 function readTabFromHash(): AdminTabId | null {
   if (typeof window === "undefined") return null;
   const raw = window.location.hash.replace(/^#/, "");
-  if (
-    raw === "home" ||
-    raw === "students" ||
-    raw === "courses" ||
-    raw === "lessons" ||
-    raw === "homework"
-  ) {
-    return raw;
+  if (TAB_IDS.has(raw as AdminTabId)) {
+    return raw as AdminTabId;
   }
   return null;
 }
@@ -47,8 +45,13 @@ export function AdminTabs({ panels, defaultTab = "home" }: AdminTabsProps) {
   const [tab, setTab] = useState<AdminTabId>(defaultTab);
 
   useEffect(() => {
-    const fromHash = readTabFromHash();
-    if (fromHash) setTab(fromHash);
+    const syncFromHash = () => {
+      const fromHash = readTabFromHash();
+      if (fromHash) setTab(fromHash);
+    };
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
   const select = useCallback((id: AdminTabId) => {
