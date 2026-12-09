@@ -50,14 +50,23 @@ if exist "node_modules\.cache" (
   echo Removed node_modules\.cache
 )
 
-echo [6/8] Install + Prisma...
+echo [6/8] Install + Prisma migrate (NO seed — preserves Enrollment / записи)...
 call npm install
 if errorlevel 1 (
   echo FAIL: npm install
   exit /b 1
 )
 call npx prisma migrate deploy
-call npx prisma db seed
+if errorlevel 1 (
+  echo FAIL: prisma migrate deploy
+  exit /b 1
+)
+echo.
+echo Seed is intentionally skipped. Re-seed only on a fresh empty DB:
+echo   npx prisma db seed
+echo Destructive demo refresh (still keeps Enrollment rows):
+echo   set SEED_RESET_DEMO=1^&^& npx prisma db seed
+echo Check persistence: npm run check:enrollments
 
 echo [7/8] AUTH_URL check...
 findstr /B /C:"AUTH_URL=" .env 2>nul
