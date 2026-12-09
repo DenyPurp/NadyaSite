@@ -13,6 +13,7 @@
     "prisma:migrate": "prisma migrate deploy",
     "prisma:seed": "prisma db seed",
     "check:seed-teacher": "node scripts/check-seed-teacher.mjs",
+    "check:enrollments": "node scripts/check-enrollments.mjs",
     "diagnose:materials": "node scripts/diagnose-materials.mjs"
   },
   "prisma": {
