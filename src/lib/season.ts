@@ -1,19 +1,18 @@
-import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { moscowTodayKey, partsFromDayKey } from "@/lib/moscow-time";
 
 export type Season = "spring" | "summer" | "autumn" | "winter";
 
-/** Cookie for temporary season switcher (dev/test). */
-export const SEASON_COOKIE = "nadyasite-season-override";
-
-const SEASONS: readonly Season[] = ["spring", "summer", "autumn", "winter"];
-
 /** Three soft watercolor backgrounds per season under `/public/seasonal/`. */
 export const SEASONAL_BG_COUNT = 3;
 
 export function isSeason(value: string | undefined | null): value is Season {
-  return Boolean(value && (SEASONS as readonly string[]).includes(value));
+  return Boolean(
+    value &&
+      (["spring", "summer", "autumn", "winter"] as readonly string[]).includes(
+        value,
+      ),
+  );
 }
 
 /** Season from a 1-based calendar month (Europe/Moscow civil month). */
@@ -32,7 +31,7 @@ export function currentSeason(now: Date): Season {
 
 /**
  * Deterministic 0-based index into the season's 3 backgrounds.
- * Stable for the whole Europe/Moscow calendar day (and season override).
+ * Stable for the whole Europe/Moscow calendar day.
  */
 export function dailySeasonalBgIndex(
   dayKey: string,
@@ -56,79 +55,7 @@ export function seasonalBackgroundUrl(
   return `/seasonal/${season}/${file}.jpg`;
 }
 
-function parseCookieHeader(
-  header: string,
-  name: string,
-): string | undefined {
-  for (const part of header.split(";")) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq === -1) continue;
-    const key = trimmed.slice(0, eq).trim();
-    if (key !== name) continue;
-    return decodeURIComponent(trimmed.slice(eq + 1));
-  }
-  return undefined;
-}
-
-function isCookiesInvariantError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return (
-    message.includes("mutableCookies") ||
-    message.includes("underlying cookies object")
-  );
-}
-
-/**
- * Read the season override without throwing when Next.js leaves cookies() in a
- * bad post-Server-Action state (InvariantError: underlying object is neither
- * `cookies` nor `mutableCookies`). Falls back to parsing the Cookie header.
- * Prerender-time cookies()/headers() rejections are expected and silent.
- */
-export async function readSeasonOverride(): Promise<Season | null> {
-  try {
-    const cookieStore = await cookies();
-    const override = cookieStore.get(SEASON_COOKIE)?.value;
-    return isSeason(override) ? override : null;
-  } catch (error) {
-    if (isCookiesInvariantError(error)) {
-      console.warn(
-        "[season] cookies() InvariantError after Server Action; trying Cookie header",
-      );
-    }
-  }
-
-  try {
-    const headerStore = await headers();
-    const raw = headerStore.get("cookie") ?? "";
-    const override = parseCookieHeader(raw, SEASON_COOKIE);
-    return isSeason(override) ? override : null;
-  } catch (error) {
-    if (isCookiesInvariantError(error)) {
-      console.warn(
-        "[season] Cookie header also hit InvariantError; using natural season",
-      );
-    }
-    return null;
-  }
-}
-
-/**
- * Season for dashboard controls (switcher). May read the override cookie.
- * Root layout must use `getNaturalSeason()` instead — never cookies on the
- * critical shell path after login Server Actions.
- */
-export async function getCurrentSeason(): Promise<Season> {
-  await connection();
-  const override = await readSeasonOverride();
-  if (override) {
-    return override;
-  }
-  return currentSeason(new Date());
-}
-
-/** Natural Moscow season without cookie override (for switcher label). */
+/** Natural Moscow season — automatic only, no user override. */
 export async function getNaturalSeason(): Promise<Season> {
   await connection();
   return currentSeason(new Date());

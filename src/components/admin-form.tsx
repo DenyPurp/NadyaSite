@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { AdminActionState } from "@/app/actions/admin";
+import { clearCustomValidity, setRussianValidity } from "@/lib/ru-validity";
 
 type AdminFormProps = {
   action: (
@@ -31,6 +32,26 @@ export function AdminForm({
     <form
       action={formAction}
       className={className ?? "admin-form"}
+      onInvalid={(e) => {
+        const target = e.target;
+        if (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLSelectElement ||
+          target instanceof HTMLTextAreaElement
+        ) {
+          setRussianValidity(target);
+        }
+      }}
+      onInput={(e) => {
+        const target = e.target;
+        if (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLSelectElement ||
+          target instanceof HTMLTextAreaElement
+        ) {
+          clearCustomValidity(target);
+        }
+      }}
       onSubmit={(e) => {
         if (confirmMessage && !window.confirm(confirmMessage)) {
           e.preventDefault();

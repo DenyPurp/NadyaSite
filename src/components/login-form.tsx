@@ -5,6 +5,15 @@ import { loginAction, type LoginState } from "@/app/actions/auth";
 
 const initialState: LoginState = {};
 
+function russianValidityMessage(input: HTMLInputElement): string {
+  if (input.validity.valueMissing) {
+    return input.type === "password"
+      ? "Введите пароль."
+      : "Введите логин.";
+  }
+  return "Проверьте это поле.";
+}
+
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
@@ -18,7 +27,22 @@ export function LoginForm() {
   const navigating = Boolean(state.redirectTo);
 
   return (
-    <form action={formAction} className="login-form" noValidate>
+    <form
+      action={formAction}
+      className="login-form"
+      noValidate
+      onInvalid={(e) => {
+        const target = e.target;
+        if (!(target instanceof HTMLInputElement)) return;
+        target.setCustomValidity(russianValidityMessage(target));
+      }}
+      onInput={(e) => {
+        const target = e.target;
+        if (target instanceof HTMLInputElement) {
+          target.setCustomValidity("");
+        }
+      }}
+    >
       <div className="field">
         <label htmlFor="login">Логин</label>
         <input
@@ -29,6 +53,8 @@ export function LoginForm() {
           required
           autoFocus
           disabled={pending || navigating}
+          defaultValue={state.login ?? ""}
+          key={state.error ? `login-err-${state.login ?? ""}` : "login-ok"}
         />
       </div>
       <div className="field">
@@ -40,6 +66,7 @@ export function LoginForm() {
           autoComplete="current-password"
           required
           disabled={pending || navigating}
+          key={state.error ? `pw-err-${state.error}` : "pw-ok"}
         />
       </div>
       {state.error ? (

@@ -3,13 +3,7 @@ import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
 import { auth } from "@/auth";
 import { IrregularVerbsGame } from "@/components/irregular-verbs-game";
-import { SeasonSwitcher } from "@/components/season-switcher";
 import { SiteNav, SiteNavFallback } from "@/components/site-nav";
-import {
-  getCurrentSeason,
-  getNaturalSeason,
-  readSeasonOverride,
-} from "@/lib/season";
 
 async function PracticeBody() {
   const session = await auth();
@@ -40,33 +34,11 @@ function PracticeFallback() {
   );
 }
 
-async function PracticeControls() {
-  const [season, naturalSeason, override] = await Promise.all([
-    getCurrentSeason(),
-    getNaturalSeason(),
-    readSeasonOverride(),
-  ]);
-  const overridden = Boolean(override);
-
-  return (
-    <SiteNav
-      variant="student"
-      trailing={
-        <SeasonSwitcher
-          season={season}
-          naturalSeason={naturalSeason}
-          overridden={overridden}
-        />
-      }
-    />
-  );
-}
-
 export default function IrregularVerbsPracticePage() {
   return (
     <main className="home-stage home-stage--dash">
       <Suspense fallback={<SiteNavFallback variant="student" />}>
-        <PracticeControls />
+        <SiteNav variant="student" />
       </Suspense>
       <Suspense fallback={<PracticeFallback />}>
         <PracticeBody />

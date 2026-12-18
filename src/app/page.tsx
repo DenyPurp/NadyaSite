@@ -6,7 +6,6 @@ import { AssignmentReserve } from "@/components/assignment-reserve";
 import { GoalsList } from "@/components/goals-list";
 import { HomeworkList } from "@/components/homework-list";
 import { PracticePanel } from "@/components/practice-panel";
-import { SeasonSwitcher } from "@/components/season-switcher";
 import { SiteNav, SiteNavFallback } from "@/components/site-nav";
 import { StudentCalendar } from "@/components/student-calendar";
 import { StudentCourses } from "@/components/student-courses";
@@ -19,11 +18,6 @@ import {
 } from "@/lib/dashboard";
 import { getStudentLessons } from "@/lib/lessons";
 import { moscowTodayKey } from "@/lib/moscow-time";
-import {
-  getCurrentSeason,
-  getNaturalSeason,
-  readSeasonOverride,
-} from "@/lib/season";
 import { requireSessionUser } from "@/lib/session-user";
 
 /** Request-bound dashboard — skip instant-nav shell validation. */
@@ -96,33 +90,11 @@ function HomeFallback() {
   );
 }
 
-async function HomeControls() {
-  const [season, naturalSeason, override] = await Promise.all([
-    getCurrentSeason(),
-    getNaturalSeason(),
-    readSeasonOverride(),
-  ]);
-  const overridden = Boolean(override);
-
-  return (
-    <SiteNav
-      variant="student"
-      trailing={
-        <SeasonSwitcher
-          season={season}
-          naturalSeason={naturalSeason}
-          overridden={overridden}
-        />
-      }
-    />
-  );
-}
-
 export default function HomePage() {
   return (
     <main className="home-stage home-stage--dash">
       <Suspense fallback={<SiteNavFallback variant="student" />}>
-        <HomeControls />
+        <SiteNav variant="student" />
       </Suspense>
       <Suspense fallback={<HomeFallback />}>
         <StudentHome />

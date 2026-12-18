@@ -23,6 +23,7 @@ import {
   updateLessonAction,
 } from "@/app/actions/admin";
 import { auth } from "@/auth";
+import { AdminCollapse } from "@/components/admin-collapse";
 import { AdminForm } from "@/components/admin-form";
 import { AdminTabs } from "@/components/admin-tabs";
 import { FileDropzone } from "@/components/file-dropzone";
@@ -272,63 +273,65 @@ async function AdminBody() {
   const studentsPanel = (
     <>
       <section
-        className="admin-section admin-section--wide"
+        className="admin-section admin-section--wide admin-section--compact"
         aria-labelledby="create-stu-h"
       >
         <h2 id="create-stu-h" className="admin-section-title">
-          Новый ученик
+          Ученики
         </h2>
-        <p className="admin-note">
-          Аккаунты создаёт только учитель. Самостоятельной регистрации нет.
-        </p>
-        <AdminForm action={createStudentAction} submitLabel="Создать ученика">
-          <div className="admin-form-grid">
-            <div className="field">
-              <label htmlFor="stu-login">Логин</label>
-              <input
-                id="stu-login"
-                name="login"
-                autoComplete="off"
-                required
-                placeholder="anna.ivanova"
-              />
+        <AdminCollapse summary="Добавить ученика">
+          <p className="admin-note">
+            Аккаунты создаёт только учитель. Самостоятельной регистрации нет.
+          </p>
+          <AdminForm action={createStudentAction} submitLabel="Создать ученика">
+            <div className="admin-form-grid">
+              <div className="field">
+                <label htmlFor="stu-login">Логин</label>
+                <input
+                  id="stu-login"
+                  name="login"
+                  autoComplete="off"
+                  required
+                  placeholder="anna.ivanova"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="stu-password">Временный пароль</label>
+                <input
+                  id="stu-password"
+                  name="tempPassword"
+                  type="text"
+                  autoComplete="new-password"
+                  placeholder="оставьте пустым — сгенерируем"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="stu-name">ФИО / имя</label>
+                <input id="stu-name" name="displayName" required />
+              </div>
+              <div className="field">
+                <label htmlFor="stu-age">Возраст</label>
+                <input
+                  id="stu-age"
+                  name="age"
+                  type="number"
+                  min={5}
+                  max={25}
+                  inputMode="numeric"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="stu-class">Класс</label>
+                <input
+                  id="stu-class"
+                  name="schoolClass"
+                  placeholder="7А"
+                  maxLength={16}
+                />
+              </div>
             </div>
-            <div className="field">
-              <label htmlFor="stu-password">Временный пароль</label>
-              <input
-                id="stu-password"
-                name="tempPassword"
-                type="text"
-                autoComplete="new-password"
-                placeholder="оставьте пустым — сгенерируем"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="stu-name">ФИО / имя</label>
-              <input id="stu-name" name="displayName" required />
-            </div>
-            <div className="field">
-              <label htmlFor="stu-age">Возраст</label>
-              <input
-                id="stu-age"
-                name="age"
-                type="number"
-                min={5}
-                max={25}
-                inputMode="numeric"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="stu-class">Класс</label>
-              <input
-                id="stu-class"
-                name="schoolClass"
-                placeholder="7А"
-                maxLength={16}
-              />
-            </div>
-          </div>
-        </AdminForm>
+          </AdminForm>
+        </AdminCollapse>
       </section>
       <StudentAccounts
         students={studentRows}
@@ -340,131 +343,141 @@ async function AdminBody() {
 
   const coursesPanel = (
     <div className="admin-grid">
-      <section className="admin-section" aria-labelledby="courses-h">
+      <section
+        className="admin-section admin-section--compact"
+        aria-labelledby="courses-h"
+      >
         <h2 id="courses-h" className="admin-section-title">
           Курсы
         </h2>
-        <AdminForm action={createCourseAction} submitLabel="Создать курс">
-          <div className="field">
-            <label htmlFor="course-title">Название</label>
-            <input id="course-title" name="title" required />
-          </div>
-          <div className="field">
-            <label htmlFor="course-desc">Описание</label>
-            <textarea id="course-desc" name="description" rows={2} />
-          </div>
-        </AdminForm>
+        <AdminCollapse summary="Добавить курс">
+          <AdminForm action={createCourseAction} submitLabel="Создать курс">
+            <div className="field">
+              <label htmlFor="course-title">Название</label>
+              <input id="course-title" name="title" required />
+            </div>
+            <div className="field">
+              <label htmlFor="course-desc">Описание</label>
+              <textarea id="course-desc" name="description" rows={2} />
+            </div>
+          </AdminForm>
+        </AdminCollapse>
 
-        <ul className="admin-list">
+        <ul className="admin-list admin-list--dense">
           {courses.map((course) => (
-            <li key={course.id} className="admin-list-item">
-              <AdminForm
-                action={updateCourseAction}
-                submitLabel="Обновить"
-                className="admin-form admin-form--inline"
-              >
-                <input type="hidden" name="id" value={course.id} />
-                <div className="field">
-                  <label htmlFor={`ct-${course.id}`}>Название</label>
-                  <input
-                    id={`ct-${course.id}`}
-                    name="title"
-                    defaultValue={course.title}
-                    required
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor={`cd-${course.id}`}>Описание</label>
-                  <textarea
-                    id={`cd-${course.id}`}
-                    name="description"
-                    rows={2}
-                    defaultValue={course.description ?? ""}
-                  />
-                </div>
-              </AdminForm>
-
-              <p className="admin-meta">
-                Материалов: {course._count.materials} · Записано:{" "}
-                {course.enrollments.length}
-              </p>
-
-              {course.enrollments.length > 0 ? (
-                <ul className="admin-enroll-list">
-                  {course.enrollments.map((en) => (
-                    <li key={en.id} className="admin-enroll-row">
-                      <span>
-                        {en.student.displayName}{" "}
-                        <span className="admin-meta">
-                          ({en.student.login})
-                        </span>
-                      </span>
-                      <AdminForm
-                        action={unenrollStudentAction}
-                        submitLabel="Снять"
-                        danger
-                        confirmMessage={`Снять «${en.student.displayName}» с «${course.title}»? ДЗ и сдачи сохранятся.`}
-                        className="admin-form admin-form--row"
-                      >
-                        <input
-                          type="hidden"
-                          name="enrollmentId"
-                          value={en.id}
-                        />
-                      </AdminForm>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="admin-meta">Пока никто не записан.</p>
-              )}
-
-              {students.length > 0 ? (
+            <li key={course.id} className="admin-list-item admin-list-item--row">
+              <div className="admin-row-head">
+                <p className="admin-item-title">{course.title}</p>
+                <p className="admin-meta">
+                  Материалов: {course._count.materials} · Записано:{" "}
+                  {course.enrollments.length}
+                </p>
+              </div>
+              <details className="admin-row-details">
+                <summary>Изменить</summary>
                 <AdminForm
-                  action={enrollStudentAction}
-                  submitLabel="Записать ученика"
+                  action={updateCourseAction}
+                  submitLabel="Обновить"
                   className="admin-form admin-form--inline"
                 >
-                  <input type="hidden" name="courseId" value={course.id} />
+                  <input type="hidden" name="id" value={course.id} />
                   <div className="field">
-                    <label htmlFor={`enroll-${course.id}`}>Ученик</label>
-                    <select
-                      id={`enroll-${course.id}`}
-                      name="studentId"
+                    <label htmlFor={`ct-${course.id}`}>Название</label>
+                    <input
+                      id={`ct-${course.id}`}
+                      name="title"
+                      defaultValue={course.title}
                       required
-                      defaultValue=""
-                    >
-                      <option value="" disabled>
-                        Выберите ученика
-                      </option>
-                      {students
-                        .filter(
-                          (s) =>
-                            !course.enrollments.some(
-                              (e) => e.student.id === s.id,
-                            ),
-                        )
-                        .map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.displayName} ({s.login})
-                          </option>
-                        ))}
-                    </select>
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`cd-${course.id}`}>Описание</label>
+                    <textarea
+                      id={`cd-${course.id}`}
+                      name="description"
+                      rows={2}
+                      defaultValue={course.description ?? ""}
+                    />
                   </div>
                 </AdminForm>
-              ) : null}
 
-              <div className="admin-item-actions">
-                <AdminForm
-                  action={deleteCourseAction}
-                  submitLabel="Удалить курс"
-                  danger
-                  confirmMessage={`Удалить курс «${course.title}»? Материалы, уроки и записи на курс удалятся. Домашние задания учеников сохранятся.`}
-                  className="admin-form admin-form--row"
-                >
-                  <input type="hidden" name="id" value={course.id} />
-                </AdminForm>
-              </div>
+                {course.enrollments.length > 0 ? (
+                  <ul className="admin-enroll-list">
+                    {course.enrollments.map((en) => (
+                      <li key={en.id} className="admin-enroll-row">
+                        <span>
+                          {en.student.displayName}{" "}
+                          <span className="admin-meta">
+                            ({en.student.login})
+                          </span>
+                        </span>
+                        <AdminForm
+                          action={unenrollStudentAction}
+                          submitLabel="Снять"
+                          danger
+                          confirmMessage={`Снять «${en.student.displayName}» с «${course.title}»? ДЗ и сдачи сохранятся.`}
+                          className="admin-form admin-form--row"
+                        >
+                          <input
+                            type="hidden"
+                            name="enrollmentId"
+                            value={en.id}
+                          />
+                        </AdminForm>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="admin-meta">Пока никто не записан.</p>
+                )}
+
+                {students.length > 0 ? (
+                  <AdminForm
+                    action={enrollStudentAction}
+                    submitLabel="Записать ученика"
+                    className="admin-form admin-form--inline"
+                  >
+                    <input type="hidden" name="courseId" value={course.id} />
+                    <div className="field">
+                      <label htmlFor={`enroll-${course.id}`}>Ученик</label>
+                      <select
+                        id={`enroll-${course.id}`}
+                        name="studentId"
+                        required
+                        defaultValue=""
+                      >
+                        <option value="" disabled>
+                          Выберите ученика
+                        </option>
+                        {students
+                          .filter(
+                            (s) =>
+                              !course.enrollments.some(
+                                (e) => e.student.id === s.id,
+                              ),
+                          )
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.displayName} ({s.login})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </AdminForm>
+                ) : null}
+
+                <div className="admin-item-actions">
+                  <AdminForm
+                    action={deleteCourseAction}
+                    submitLabel="Удалить курс"
+                    danger
+                    confirmMessage={`Удалить курс «${course.title}»? Материалы, уроки и записи на курс удалятся. Домашние задания учеников сохранятся.`}
+                    className="admin-form admin-form--row"
+                  >
+                    <input type="hidden" name="id" value={course.id} />
+                  </AdminForm>
+                </div>
+              </details>
             </li>
           ))}
         </ul>
@@ -475,72 +488,81 @@ async function AdminBody() {
         </p>
       </section>
 
-      <section className="admin-section" aria-labelledby="materials-h">
+      <section
+        className="admin-section admin-section--compact"
+        aria-labelledby="materials-h"
+      >
         <h2 id="materials-h" className="admin-section-title">
           Теоретические материалы
         </h2>
-        <p className="admin-note">
-          Материал всегда к курсу. Урок — по желанию: тогда его видит только
-          ученик этого урока. Без урока материал открыт всем записанным на курс.
-        </p>
-        <AdminForm action={createMaterialAction} submitLabel="Добавить материал">
-          <div className="field">
-            <label htmlFor="mat-course">Курс</label>
-            <select id="mat-course" name="courseId" required defaultValue="">
-              <option value="" disabled>
-                Выберите курс
-              </option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
+        <AdminCollapse summary="Добавить материал">
+          <p className="admin-note">
+            Материал всегда к курсу. Урок — по желанию: тогда его видит только
+            ученик этого урока. Без урока материал открыт всем записанным на
+            курс.
+          </p>
+          <AdminForm
+            action={createMaterialAction}
+            submitLabel="Добавить материал"
+          >
+            <div className="field">
+              <label htmlFor="mat-course">Курс</label>
+              <select id="mat-course" name="courseId" required defaultValue="">
+                <option value="" disabled>
+                  Выберите курс
                 </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="mat-lesson">Урок (необязательно)</label>
-            <select id="mat-lesson" name="lessonId" defaultValue="">
-              <option value="">Только к курсу</option>
-              {lessons.map((lesson) => {
-                const day = lessonDateKey(lesson.date);
-                return (
-                  <option key={lesson.id} value={lesson.id}>
-                    {day} · {lesson.student.displayName} · {lesson.topic} (
-                    {lesson.course.title})
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
                   </option>
-                );
-              })}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="mat-title">Название</label>
-            <input id="mat-title" name="title" required />
-          </div>
-          <div className="field">
-            <label htmlFor="mat-type">Тип</label>
-            <select id="mat-type" name="type" defaultValue="TEXT">
-              <option value="TEXT">Текст</option>
-              <option value="LINK">Ссылка</option>
-              <option value="FILE">Файл</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="mat-content">Содержание</label>
-            <textarea id="mat-content" name="content" rows={3} />
-          </div>
-          <FileDropzone
-            label="Файл материала (перетащите или выберите)"
-            purpose="material"
-          />
-          <div className="field">
-            <label htmlFor="mat-url">Или URL файла / ссылки</label>
-            <input id="mat-url" name="linkUrl" type="url" />
-          </div>
-        </AdminForm>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="mat-lesson">Урок (необязательно)</label>
+              <select id="mat-lesson" name="lessonId" defaultValue="">
+                <option value="">Только к курсу</option>
+                {lessons.map((lesson) => {
+                  const day = lessonDateKey(lesson.date);
+                  return (
+                    <option key={lesson.id} value={lesson.id}>
+                      {day} · {lesson.student.displayName} · {lesson.topic} (
+                      {lesson.course.title})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="mat-title">Название</label>
+              <input id="mat-title" name="title" required />
+            </div>
+            <div className="field">
+              <label htmlFor="mat-type">Тип</label>
+              <select id="mat-type" name="type" defaultValue="TEXT">
+                <option value="TEXT">Текст</option>
+                <option value="LINK">Ссылка</option>
+                <option value="FILE">Файл</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="mat-content">Содержание</label>
+              <textarea id="mat-content" name="content" rows={3} />
+            </div>
+            <FileDropzone
+              label="Файл материала (перетащите или выберите)"
+              purpose="material"
+            />
+            <div className="field">
+              <label htmlFor="mat-url">Или URL файла / ссылки</label>
+              <input id="mat-url" name="linkUrl" type="url" />
+            </div>
+          </AdminForm>
+        </AdminCollapse>
 
-        <ul className="admin-list">
+        <ul className="admin-list admin-list--dense">
           {materials.map((mat) => (
-            <li key={mat.id} className="admin-list-item">
+            <li key={mat.id} className="admin-list-item admin-list-item--row">
               <p className="admin-item-title">
                 {mat.title}
                 <span className="admin-meta">
@@ -579,121 +601,19 @@ async function AdminBody() {
   );
 
   const lessonsPanel = (
-    <div className="admin-hw-layout">
+    <div className="admin-stack">
       <section
-        className="admin-section admin-section--wide"
-        aria-labelledby="lessons-list-h"
+        className="admin-section admin-section--wide admin-section--compact"
+        aria-labelledby="lessons-add-h"
       >
-        <h2 id="lessons-list-h" className="admin-section-title">
-          Архив уроков
+        <h2 id="lessons-add-h" className="admin-section-title">
+          Уроки
         </h2>
         <p className="admin-note">
-          Тема и конспект появляются в календаре ученика (Europe/Moscow) после
-          сохранения. Ученик видит только свои уроки.
+          Тема и конспект появляются в календаре ученика (Europe/Moscow). Ученик
+          видит только свои уроки.
         </p>
-        {lessons.length === 0 ? (
-          <p className="admin-note">Пока нет уроков — создайте первый справа.</p>
-        ) : (
-          <ul className="admin-list admin-list--hw">
-            {lessons.map((lesson) => (
-              <li key={lesson.id} className="admin-list-item">
-                <p className="admin-item-title">
-                  {lessonDateKey(lesson.date)} · {lesson.topic}
-                </p>
-                <p className="admin-meta">
-                  {lesson.student.displayName} ({lesson.student.login}) ·{" "}
-                  {lesson.course.title}
-                </p>
-                <AdminForm
-                  action={updateLessonAction}
-                  submitLabel="Сохранить"
-                  className="admin-form admin-form--inline"
-                >
-                  <input type="hidden" name="id" value={lesson.id} />
-                  <div className="admin-form-grid">
-                    <div className="field">
-                      <label htmlFor={`ls-date-${lesson.id}`}>Дата</label>
-                      <input
-                        id={`ls-date-${lesson.id}`}
-                        name="date"
-                        type="date"
-                        required
-                        defaultValue={lessonDateKey(lesson.date)}
-                      />
-                    </div>
-                    <div className="field">
-                      <label htmlFor={`ls-stu-${lesson.id}`}>Ученик</label>
-                      <select
-                        id={`ls-stu-${lesson.id}`}
-                        name="studentId"
-                        required
-                        defaultValue={lesson.student.id}
-                      >
-                        {students.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.displayName} ({s.login})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="field">
-                      <label htmlFor={`ls-course-${lesson.id}`}>Курс</label>
-                      <select
-                        id={`ls-course-${lesson.id}`}
-                        name="courseId"
-                        required
-                        defaultValue={lesson.course.id}
-                      >
-                        {courses.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.title}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="field">
-                    <label htmlFor={`ls-topic-${lesson.id}`}>Тема</label>
-                    <input
-                      id={`ls-topic-${lesson.id}`}
-                      name="topic"
-                      required
-                      defaultValue={lesson.topic}
-                      maxLength={200}
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor={`ls-notes-${lesson.id}`}>
-                      Конспект / summary
-                    </label>
-                    <textarea
-                      id={`ls-notes-${lesson.id}`}
-                      name="notes"
-                      rows={3}
-                      defaultValue={lesson.notes ?? ""}
-                    />
-                  </div>
-                </AdminForm>
-                <AdminForm
-                  action={deleteLessonAction}
-                  submitLabel="Удалить урок"
-                  danger
-                  confirmMessage={`Удалить урок «${lesson.topic}»? Он пропадёт из календаря ученика.`}
-                  className="admin-form admin-form--row"
-                >
-                  <input type="hidden" name="id" value={lesson.id} />
-                </AdminForm>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <aside className="admin-hw-side">
-        <section className="admin-section" aria-labelledby="lessons-add-h">
-          <h2 id="lessons-add-h" className="admin-section-title">
-            Новый урок
-          </h2>
+        <AdminCollapse summary="Добавить урок">
           <p className="admin-note">
             Дата дня (без времени) — как в календаре. Ученик должен быть записан
             на выбранный курс.
@@ -759,8 +679,121 @@ async function AdminBody() {
               />
             </div>
           </AdminForm>
-        </section>
-      </aside>
+        </AdminCollapse>
+      </section>
+
+      <section
+        className="admin-section admin-section--wide admin-section--compact"
+        aria-labelledby="lessons-list-h"
+      >
+        <h2 id="lessons-list-h" className="admin-section-title">
+          Архив уроков
+        </h2>
+        {lessons.length === 0 ? (
+          <p className="admin-note">Пока нет уроков — создайте первый выше.</p>
+        ) : (
+          <ul className="admin-list admin-list--hw admin-list--dense">
+            {lessons.map((lesson) => (
+              <li
+                key={lesson.id}
+                className="admin-list-item admin-list-item--row"
+              >
+                <div className="admin-row-head">
+                  <p className="admin-item-title">
+                    {lessonDateKey(lesson.date)} · {lesson.topic}
+                  </p>
+                  <p className="admin-meta">
+                    {lesson.student.displayName} ({lesson.student.login}) ·{" "}
+                    {lesson.course.title}
+                  </p>
+                </div>
+                <details className="admin-row-details">
+                  <summary>Изменить</summary>
+                  <AdminForm
+                    action={updateLessonAction}
+                    submitLabel="Сохранить"
+                    className="admin-form admin-form--inline"
+                  >
+                    <input type="hidden" name="id" value={lesson.id} />
+                    <div className="admin-form-grid">
+                      <div className="field">
+                        <label htmlFor={`ls-date-${lesson.id}`}>Дата</label>
+                        <input
+                          id={`ls-date-${lesson.id}`}
+                          name="date"
+                          type="date"
+                          required
+                          defaultValue={lessonDateKey(lesson.date)}
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`ls-stu-${lesson.id}`}>Ученик</label>
+                        <select
+                          id={`ls-stu-${lesson.id}`}
+                          name="studentId"
+                          required
+                          defaultValue={lesson.student.id}
+                        >
+                          {students.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.displayName} ({s.login})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`ls-course-${lesson.id}`}>Курс</label>
+                        <select
+                          id={`ls-course-${lesson.id}`}
+                          name="courseId"
+                          required
+                          defaultValue={lesson.course.id}
+                        >
+                          {courses.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`ls-topic-${lesson.id}`}>Тема</label>
+                      <input
+                        id={`ls-topic-${lesson.id}`}
+                        name="topic"
+                        required
+                        defaultValue={lesson.topic}
+                        maxLength={200}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`ls-notes-${lesson.id}`}>
+                        Конспект / summary
+                      </label>
+                      <textarea
+                        id={`ls-notes-${lesson.id}`}
+                        name="notes"
+                        rows={3}
+                        defaultValue={lesson.notes ?? ""}
+                      />
+                    </div>
+                  </AdminForm>
+                  <AdminForm
+                    action={deleteLessonAction}
+                    submitLabel="Удалить урок"
+                    danger
+                    confirmMessage={`Удалить урок «${lesson.topic}»? Он пропадёт из календаря ученика.`}
+                    className="admin-form admin-form--row"
+                  >
+                    <input type="hidden" name="id" value={lesson.id} />
+                  </AdminForm>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 
@@ -790,238 +823,266 @@ async function AdminBody() {
         ) : null}
 
         <section
-          className="admin-section admin-section--wide"
+          className="admin-section admin-section--wide admin-section--compact"
           aria-labelledby="chest-list-h"
         >
-          <h2 id="chest-list-h" className="admin-section-title">
-            Выдачи 10 / 20
-          </h2>
-          {chestIssues.length === 0 ? (
-            <p className="admin-note">
-              Пока нет выдач. Выберите ученика, дату 10 или 20 и загрузите фото.
-            </p>
-          ) : (
-            <ul className="admin-list admin-list--hw">
-              {chestIssues.map((issue) => (
-                <li key={issue.id} className="admin-list-item">
-                  <p className="admin-item-title">
-                    {issue.issueDayKey} · сундук
-                  </p>
-                  <p className="admin-meta">
-                    {issue.studentName} ({issue.studentLogin})
-                    {issue.completedAt ? " · выполнено" : " · ожидает"}
-                  </p>
-                  <p className="admin-meta">
-                    <a
-                      href={issue.photoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="admin-hw-file-link"
+          <details className="admin-accordion">
+            <summary className="admin-accordion-summary" id="chest-list-h">
+              Выдачи 10 / 20 ({chestIssues.length})
+            </summary>
+            <div className="admin-accordion-body">
+              {chestIssues.length === 0 ? (
+                <p className="admin-note">
+                  Пока нет выдач. Добавьте фото справа — дату 10 или 20.
+                </p>
+              ) : (
+                <ul className="admin-list admin-list--hw admin-list--dense">
+                  {chestIssues.map((issue) => (
+                    <li
+                      key={issue.id}
+                      className="admin-list-item admin-list-item--row"
                     >
-                      Фото задания
-                    </a>
-                  </p>
-                  <div className="admin-chest-actions">
-                    {issue.completedAt ? (
-                      <AdminForm
-                        action={reopenChestAssignmentAction}
-                        submitLabel="Снять отметку"
-                        className="admin-form admin-form--row"
-                      >
-                        <input type="hidden" name="id" value={issue.id} />
-                      </AdminForm>
-                    ) : (
-                      <AdminForm
-                        action={completeChestAssignmentAction}
-                        submitLabel="Отметить выполненным"
-                        className="admin-form admin-form--row"
-                      >
-                        <input type="hidden" name="id" value={issue.id} />
-                      </AdminForm>
-                    )}
-                    <AdminForm
-                      action={deleteChestAssignmentAction}
-                      submitLabel="Удалить выдачу"
-                      danger
-                      confirmMessage={`Удалить выдачу на ${issue.issueDayKey}?`}
-                      className="admin-form admin-form--row"
-                    >
-                      <input type="hidden" name="id" value={issue.id} />
-                    </AdminForm>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                      <p className="admin-item-title">
+                        {issue.issueDayKey} · сундук
+                      </p>
+                      <p className="admin-meta">
+                        {issue.studentName} ({issue.studentLogin})
+                        {issue.completedAt ? " · выполнено" : " · ожидает"}
+                      </p>
+                      <p className="admin-meta">
+                        <a
+                          href={issue.photoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="admin-hw-file-link"
+                        >
+                          Фото задания
+                        </a>
+                      </p>
+                      <div className="admin-chest-actions">
+                        {issue.completedAt ? (
+                          <AdminForm
+                            action={reopenChestAssignmentAction}
+                            submitLabel="Снять отметку"
+                            className="admin-form admin-form--row"
+                          >
+                            <input type="hidden" name="id" value={issue.id} />
+                          </AdminForm>
+                        ) : (
+                          <AdminForm
+                            action={completeChestAssignmentAction}
+                            submitLabel="Отметить выполненным"
+                            className="admin-form admin-form--row"
+                          >
+                            <input type="hidden" name="id" value={issue.id} />
+                          </AdminForm>
+                        )}
+                        <AdminForm
+                          action={deleteChestAssignmentAction}
+                          submitLabel="Удалить выдачу"
+                          danger
+                          confirmMessage={`Удалить выдачу на ${issue.issueDayKey}?`}
+                          className="admin-form admin-form--row"
+                        >
+                          <input type="hidden" name="id" value={issue.id} />
+                        </AdminForm>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
         </section>
 
         <section
-          className="admin-section admin-section--wide"
+          className="admin-section admin-section--wide admin-section--compact"
           aria-labelledby="hw-list-h"
         >
-          <h2 id="hw-list-h" className="admin-section-title">
-            Назначенные ДЗ
-          </h2>
-          {homeworks.length === 0 ? (
-            <p className="admin-note">Пока нет домашних заданий.</p>
-          ) : (
-            <ul className="admin-list admin-list--hw">
-              {homeworks.map((hw) => (
-                <li key={hw.id} className="admin-list-item">
-                  <p className="admin-item-title">
-                    {lessonDateKey(hw.date)} : {hw.title}
-                  </p>
-                  <p className="admin-meta">
-                    {hw.student.displayName} ({hw.student.login})
-                    {hw.submissions.length > 0 ? " · сдано" : " · открыто"}
-                  </p>
-                  {hw.description ? (
-                    <p className="admin-item-body">{hw.description}</p>
-                  ) : null}
-                  {hw.submissions.length > 0 ? (
-                    <div className="admin-hw-subs">
-                      <p className="admin-meta">Ответ ученика:</p>
-                      <ul className="admin-hw-files">
-                        {hw.submissions.map((sub) => (
-                          <li key={sub.id}>
-                            <a
-                              href={sub.fileUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              download={sub.fileName}
-                              className="admin-hw-file-link"
-                            >
-                              {sub.fileName}
-                            </a>
-                            <span className="admin-meta">
-                              {" "}
-                              ·{" "}
-                              {sub.submittedAt.toLocaleString("ru-RU", {
-                                day: "2-digit",
-                                month: "2-digit",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : (
-                    <p className="admin-meta">Вложений пока нет.</p>
-                  )}
-                  <AdminForm
-                    action={deleteHomeworkAction}
-                    submitLabel="Удалить ДЗ"
-                    danger
-                    confirmMessage={`Удалить задание «${hw.title}»?`}
-                    className="admin-form admin-form--row"
-                  >
-                    <input type="hidden" name="id" value={hw.id} />
-                  </AdminForm>
-                </li>
-              ))}
-            </ul>
-          )}
+          <details className="admin-accordion">
+            <summary className="admin-accordion-summary" id="hw-list-h">
+              Назначенные ДЗ ({homeworks.length})
+            </summary>
+            <div className="admin-accordion-body">
+              {homeworks.length === 0 ? (
+                <p className="admin-note">Пока нет домашних заданий.</p>
+              ) : (
+                <ul className="admin-list admin-list--hw admin-list--dense">
+                  {homeworks.map((hw) => (
+                    <li
+                      key={hw.id}
+                      className="admin-list-item admin-list-item--row"
+                    >
+                      <p className="admin-item-title">
+                        {lessonDateKey(hw.date)} · {hw.title}
+                      </p>
+                      <p className="admin-meta">
+                        {hw.student.displayName} ({hw.student.login})
+                        {hw.submissions.length > 0 ? " · сдано" : " · открыто"}
+                      </p>
+                      {hw.description ? (
+                        <p className="admin-item-body">{hw.description}</p>
+                      ) : null}
+                      {hw.submissions.length > 0 ? (
+                        <div className="admin-hw-subs">
+                          <p className="admin-meta">Ответ ученика:</p>
+                          <ul className="admin-hw-files">
+                            {hw.submissions.map((sub) => (
+                              <li key={sub.id}>
+                                <a
+                                  href={sub.fileUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  download={sub.fileName}
+                                  className="admin-hw-file-link"
+                                >
+                                  {sub.fileName}
+                                </a>
+                                <span className="admin-meta">
+                                  {" "}
+                                  ·{" "}
+                                  {sub.submittedAt.toLocaleString("ru-RU", {
+                                    day: "2-digit",
+                                    month: "2-digit",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : (
+                        <p className="admin-meta">Вложений пока нет.</p>
+                      )}
+                      <AdminForm
+                        action={deleteHomeworkAction}
+                        submitLabel="Удалить ДЗ"
+                        danger
+                        confirmMessage={`Удалить задание «${hw.title}»?`}
+                        className="admin-form admin-form--row"
+                      >
+                        <input type="hidden" name="id" value={hw.id} />
+                      </AdminForm>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
         </section>
       </div>
 
       <aside className="admin-hw-side">
-        <section className="admin-section" aria-labelledby="chest-add-h">
+        <section
+          className="admin-section admin-section--compact"
+          aria-labelledby="chest-add-h"
+        >
           <h2 id="chest-add-h" className="admin-section-title">
             Сундук 10 / 20
           </h2>
-          <p className="admin-note">
-            Фото на календарный день 10 или 20 (Europe/Moscow). Без банка и
-            cron — только ручная загрузка. Ученик видит фото с дня открытия.
-          </p>
-          <AdminForm
-            action={createChestAssignmentAction}
-            submitLabel="Сохранить выдачу"
-          >
-            <div className="field">
-              <label htmlFor="chest-student">Ученик</label>
-              <select
-                id="chest-student"
-                name="studentId"
-                required
-                defaultValue=""
-              >
-                <option value="" disabled>
-                  Выберите ученика
-                </option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.displayName} ({s.login})
+          <AdminCollapse summary="Добавить выдачу">
+            <p className="admin-note">
+              Фото на календарный день 10 или 20 (Europe/Moscow). Ученик видит
+              фото с дня открытия.
+            </p>
+            <AdminForm
+              action={createChestAssignmentAction}
+              submitLabel="Сохранить выдачу"
+            >
+              <div className="field">
+                <label htmlFor="chest-student">Ученик</label>
+                <select
+                  id="chest-student"
+                  name="studentId"
+                  required
+                  defaultValue=""
+                >
+                  <option value="" disabled>
+                    Выберите ученика
                   </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="chest-open">Дата открытия</label>
-              <select
-                id="chest-open"
-                name="openDayKey"
-                required
-                defaultValue={chestOpenOptions[0]?.dayKey ?? ""}
-              >
-                {chestOpenOptions.map((opt) => (
-                  <option key={opt.dayKey} value={opt.dayKey}>
-                    {opt.dayKey} — {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <FileDropzone
-              label="Фото задания"
-              name="chestPhoto"
-              purpose="chest"
-              accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
-            />
-          </AdminForm>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.displayName} ({s.login})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="chest-open">Дата открытия</label>
+                <select
+                  id="chest-open"
+                  name="openDayKey"
+                  required
+                  defaultValue={chestOpenOptions[0]?.dayKey ?? ""}
+                >
+                  {chestOpenOptions.map((opt) => (
+                    <option key={opt.dayKey} value={opt.dayKey}>
+                      {opt.dayKey} — {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <FileDropzone
+                label="Фото задания"
+                name="chestPhoto"
+                purpose="chest"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
+              />
+            </AdminForm>
+          </AdminCollapse>
         </section>
 
-        <section className="admin-section" aria-labelledby="hw-add-h">
+        <section
+          className="admin-section admin-section--compact"
+          aria-labelledby="hw-add-h"
+        >
           <h2 id="hw-add-h" className="admin-section-title">
-            Назначить ДЗ
+            Домашние задания
           </h2>
-          <p className="admin-note">
-            Обычные задания с датой для списка ученика (не сундук 10/20).
-          </p>
-          <AdminForm action={createHomeworkAction} submitLabel="Назначить ДЗ">
-            <div className="field">
-              <label htmlFor="hw-student">Ученик</label>
-              <select id="hw-student" name="studentId" required defaultValue="">
-                <option value="" disabled>
-                  Выберите ученика
-                </option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.displayName} ({s.login})
+          <AdminCollapse summary="Назначить ДЗ">
+            <p className="admin-note">
+              Обычные задания с датой для списка ученика (не сундук 10/20).
+            </p>
+            <AdminForm action={createHomeworkAction} submitLabel="Назначить ДЗ">
+              <div className="field">
+                <label htmlFor="hw-student">Ученик</label>
+                <select
+                  id="hw-student"
+                  name="studentId"
+                  required
+                  defaultValue=""
+                >
+                  <option value="" disabled>
+                    Выберите ученика
                   </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="hw-date">Дата</label>
-              <input id="hw-date" name="date" type="date" required />
-            </div>
-            <div className="field">
-              <label htmlFor="hw-title">Задание</label>
-              <input id="hw-title" name="title" required />
-            </div>
-            <div className="field">
-              <label htmlFor="hw-desc">Комментарий</label>
-              <textarea id="hw-desc" name="description" rows={2} />
-            </div>
-            <FileDropzone
-              label="Файл к заданию (необязательно)"
-              name="hwFile"
-              purpose="homework"
-            />
-          </AdminForm>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.displayName} ({s.login})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="hw-date">Дата</label>
+                <input id="hw-date" name="date" type="date" required />
+              </div>
+              <div className="field">
+                <label htmlFor="hw-title">Задание</label>
+                <input id="hw-title" name="title" required />
+              </div>
+              <div className="field">
+                <label htmlFor="hw-desc">Комментарий</label>
+                <textarea id="hw-desc" name="description" rows={2} />
+              </div>
+              <FileDropzone
+                label="Файл к заданию (необязательно)"
+                name="hwFile"
+                purpose="homework"
+              />
+            </AdminForm>
+          </AdminCollapse>
         </section>
-
       </aside>
     </div>
   );
@@ -1029,7 +1090,7 @@ async function AdminBody() {
   const goalsPanel = (
     <div className="admin-goals-layout">
       <section
-        className="admin-section admin-section--wide"
+        className="admin-section admin-section--wide admin-section--compact"
         aria-labelledby="goals-list-h"
       >
         <h2 id="goals-list-h" className="admin-section-title">
@@ -1042,7 +1103,7 @@ async function AdminBody() {
         {goals.length === 0 ? (
           <p className="admin-note">Пока нет целей — добавьте справа.</p>
         ) : (
-          <ul className="admin-list admin-list--goals">
+          <ul className="admin-list admin-list--goals admin-list--dense">
             {goals.map((goal) => (
               <li key={goal.id} className="admin-list-item admin-goal-item">
                 <p className="admin-item-title">{goal.title}</p>
@@ -1071,45 +1132,50 @@ async function AdminBody() {
       </section>
 
       <aside className="admin-goals-side">
-        <section className="admin-section" aria-labelledby="goals-add-h">
+        <section
+          className="admin-section admin-section--compact"
+          aria-labelledby="goals-add-h"
+        >
           <h2 id="goals-add-h" className="admin-section-title">
             Новая цель
           </h2>
-          <AdminForm action={createGoalAction} submitLabel="Добавить цель">
-            <div className="field">
-              <label htmlFor="goal-student">Ученик</label>
-              <select
-                id="goal-student"
-                name="studentId"
-                required
-                defaultValue=""
-              >
-                <option value="" disabled>
-                  Выберите ученика
-                </option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.displayName} ({s.login})
+          <AdminCollapse summary="Добавить цель">
+            <AdminForm action={createGoalAction} submitLabel="Добавить цель">
+              <div className="field">
+                <label htmlFor="goal-student">Ученик</label>
+                <select
+                  id="goal-student"
+                  name="studentId"
+                  required
+                  defaultValue=""
+                >
+                  <option value="" disabled>
+                    Выберите ученика
                   </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="goal-title">Цель</label>
-              <input id="goal-title" name="title" required maxLength={200} />
-            </div>
-            <div className="field">
-              <label htmlFor="goal-progress">Старт %</label>
-              <input
-                id="goal-progress"
-                name="progress"
-                type="number"
-                min={0}
-                max={100}
-                defaultValue={0}
-              />
-            </div>
-          </AdminForm>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.displayName} ({s.login})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="goal-title">Цель</label>
+                <input id="goal-title" name="title" required maxLength={200} />
+              </div>
+              <div className="field">
+                <label htmlFor="goal-progress">Старт %</label>
+                <input
+                  id="goal-progress"
+                  name="progress"
+                  type="number"
+                  min={0}
+                  max={100}
+                  defaultValue={0}
+                />
+              </div>
+            </AdminForm>
+          </AdminCollapse>
         </section>
       </aside>
     </div>

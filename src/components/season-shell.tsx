@@ -18,10 +18,9 @@ function seasonShellStyle(season: Season, dayKey: string): CSSProperties {
 }
 
 /**
- * Root layout season wrapper — **natural Moscow season only**.
+ * Root layout season wrapper — natural Moscow season only.
  * Must not call cookies()/headers() here: after login Server Actions those APIs
- * can throw InvariantError and blank the whole app (looks like failed login).
- * Dev season override stays on dashboard controls via readSeasonOverride().
+ * can throw InvariantError and blank the whole app.
  */
 export async function SeasonShell({ children }: SeasonShellProps) {
   let season: Season;
