@@ -5,6 +5,22 @@ const prisma = new PrismaClient();
 
 const BCRYPT_ROUNDS = 10;
 const CALENDAR_TZ = "Europe/Moscow";
+const SEED_COURSE_ID = "seed-course-general-english";
+
+/**
+ * Seed is safe by default: upserts demo users / course / one enrollment and
+ * never deletes rows. Teacher-created Enrollment rows survive re-seed and
+ * process restarts when DATABASE_URL points at durable Postgres.
+ *
+ * Optional destructive demo refresh (lessons / materials / homework / goals
+ * for student1 only — still never deletes Enrollment):
+ *   SEED_RESET_DEMO=1 npx prisma db seed
+ *
+ * Optional password overwrite for seed logins (teacher/student1/student2):
+ *   SEED_RESET_PASSWORDS=1 npx prisma db seed
+ */
+const RESET_DEMO = process.env.SEED_RESET_DEMO === "1";
+const RESET_PASSWORDS = process.env.SEED_RESET_PASSWORDS === "1";
 
 type SeedUser = {
   login: string;
@@ -116,40 +132,63 @@ const STUDENT1_LESSONS: SampleLesson[] = [
   },
 ];
 
-async function main() {
+async function ensureSeedUsers() {
   for (const user of SEED_USERS) {
-    const passwordHash = await hash(user.password, BCRYPT_ROUNDS);
-
-    await prisma.user.upsert({
+    const existing = await prisma.user.findUnique({
       where: { login: user.login },
-      create: {
-        login: user.login,
-        passwordHash,
-        displayName: user.displayName,
-        role: user.role,
-        age: user.age ?? null,
-        schoolClass: user.schoolClass ?? null,
-      },
-      update: {
-        passwordHash,
-        displayName: user.displayName,
-        role: user.role,
-        age: user.age ?? null,
-        schoolClass: user.schoolClass ?? null,
-      },
+      select: { id: true },
     });
 
-    console.log(`Seeded ${user.role}: ${user.login}`);
+    if (!existing) {
+      const passwordHash = await hash(user.password, BCRYPT_ROUNDS);
+      await prisma.user.create({
+        data: {
+          login: user.login,
+          passwordHash,
+          displayName: user.displayName,
+          role: user.role,
+          age: user.age ?? null,
+          schoolClass: user.schoolClass ?? null,
+        },
+      });
+      console.log(`Created ${user.role}: ${user.login}`);
+      continue;
+    }
+
+    const updateData: {
+      displayName: string;
+      role: Role;
+      age: number | null;
+      schoolClass: string | null;
+      passwordHash?: string;
+    } = {
+      displayName: user.displayName,
+      role: user.role,
+      age: user.age ?? null,
+      schoolClass: user.schoolClass ?? null,
+    };
+
+    if (RESET_PASSWORDS) {
+      updateData.passwordHash = await hash(user.password, BCRYPT_ROUNDS);
+    }
+
+    await prisma.user.update({
+      where: { login: user.login },
+      data: updateData,
+    });
+    console.log(
+      RESET_PASSWORDS
+        ? `Updated ${user.role}: ${user.login} (password reset)`
+        : `Kept ${user.role}: ${user.login} (id stable; password unchanged)`,
+    );
   }
+}
 
-  const student1 = await prisma.user.findUniqueOrThrow({
-    where: { login: "student1" },
-  });
-
+async function ensureSeedCourseAndEnrollment(student1Id: string) {
   const course = await prisma.course.upsert({
-    where: { id: "seed-course-general-english" },
+    where: { id: SEED_COURSE_ID },
     create: {
-      id: "seed-course-general-english",
+      id: SEED_COURSE_ID,
       title: "General English B1",
       description: "Личный курс Анны: разговорная практика и грамматика.",
     },
@@ -159,22 +198,30 @@ async function main() {
     },
   });
 
+  // Upsert only — never delete Enrollment rows (teacher-created записи stay).
   await prisma.enrollment.upsert({
     where: {
       studentId_courseId: {
-        studentId: student1.id,
+        studentId: student1Id,
         courseId: course.id,
       },
     },
     create: {
-      studentId: student1.id,
+      studentId: student1Id,
       courseId: course.id,
     },
     update: {},
   });
 
-  // Replace demo lessons for student1 so re-seed stays idempotent and calendar-friendly.
-  await prisma.lesson.deleteMany({ where: { studentId: student1.id } });
+  return course;
+}
+
+async function refreshStudent1Demo(student1Id: string, courseId: string) {
+  console.log(
+    "SEED_RESET_DEMO=1 — replacing demo lessons/materials/homework/goals for student1 (enrollments untouched).",
+  );
+
+  await prisma.lesson.deleteMany({ where: { studentId: student1Id } });
 
   const todayKey = moscowTodayKey();
   for (const sample of STUDENT1_LESSONS) {
@@ -184,16 +231,16 @@ async function main() {
         date: utcDateFromDayKey(dayKey),
         topic: sample.topic,
         notes: sample.notes,
-        courseId: course.id,
-        studentId: student1.id,
+        courseId,
+        studentId: student1Id,
       },
     });
     console.log(`Seeded lesson ${dayKey}: ${sample.topic}`);
   }
 
-  await prisma.material.deleteMany({ where: { courseId: course.id } });
+  await prisma.material.deleteMany({ where: { courseId } });
   const firstLesson = await prisma.lesson.findFirst({
-    where: { studentId: student1.id, courseId: course.id },
+    where: { studentId: student1Id, courseId },
     orderBy: { date: "desc" },
     select: { id: true },
   });
@@ -203,7 +250,7 @@ async function main() {
       type: "TEXT",
       content:
         "already / yet / just. Have/Has + V3. Анна: повторить for/since на 5 своих примерах.",
-      courseId: course.id,
+      courseId,
       lessonId: firstLesson?.id ?? null,
     },
   });
@@ -213,7 +260,7 @@ async function main() {
       type: "LINK",
       content: "Список из 20 слов: boarding pass, gate, delay…",
       fileUrl: "https://example.com/travel-vocab",
-      courseId: course.id,
+      courseId,
     },
   });
   await prisma.material.create({
@@ -223,12 +270,12 @@ async function main() {
       content: "Краткая таблица неправильных глаголов для повторения.",
       fileUrl:
         "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      courseId: course.id,
+      courseId,
     },
   });
   console.log("Seeded course materials");
 
-  await prisma.homework.deleteMany({ where: { studentId: student1.id } });
+  await prisma.homework.deleteMany({ where: { studentId: student1Id } });
   const homeworkSamples = [
     {
       offsetDays: -1,
@@ -247,7 +294,7 @@ async function main() {
     const dayKey = shiftDayKey(todayKey, hw.offsetDays);
     await prisma.homework.create({
       data: {
-        studentId: student1.id,
+        studentId: student1Id,
         date: utcDateFromDayKey(dayKey),
         title: hw.title,
       },
@@ -255,7 +302,7 @@ async function main() {
     console.log(`Seeded homework ${dayKey}: ${hw.title}`);
   }
 
-  await prisma.goal.deleteMany({ where: { studentId: student1.id } });
+  await prisma.goal.deleteMany({ where: { studentId: student1Id } });
   // Mix of statuses for dashboard demo: not started / in progress / done.
   const goals = [
     { title: "Уверенный Present Perfect в речи", progress: 55 },
@@ -265,13 +312,82 @@ async function main() {
   for (const goal of goals) {
     await prisma.goal.create({
       data: {
-        studentId: student1.id,
+        studentId: student1Id,
         title: goal.title,
         progress: goal.progress,
       },
     });
     console.log(`Seeded goal: ${goal.title} (${goal.progress}%)`);
   }
+}
+
+async function ensureStudent1DemoIfEmpty(student1Id: string, courseId: string) {
+  const [lessonCount, materialCount, homeworkCount, goalCount] =
+    await Promise.all([
+      prisma.lesson.count({ where: { studentId: student1Id } }),
+      prisma.material.count({ where: { courseId } }),
+      prisma.homework.count({ where: { studentId: student1Id } }),
+      prisma.goal.count({ where: { studentId: student1Id } }),
+    ]);
+
+  if (
+    lessonCount === 0 &&
+    materialCount === 0 &&
+    homeworkCount === 0 &&
+    goalCount === 0
+  ) {
+    console.log(
+      "Empty demo for student1 — filling lessons/materials/homework/goals once.",
+    );
+    await refreshStudent1Demo(student1Id, courseId);
+    return;
+  }
+
+  console.log(
+    `Demo data present (lessons=${lessonCount}, materials=${materialCount}, homework=${homeworkCount}, goals=${goalCount}) — left untouched. Set SEED_RESET_DEMO=1 to replace.`,
+  );
+}
+
+function assertDurableDatabaseUrl() {
+  const url = process.env.DATABASE_URL ?? "";
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL is not set. Enrollments live in Postgres — configure a durable DATABASE_URL (Neon / Vercel Postgres / local Postgres), not SQLite.",
+    );
+  }
+  const lower = url.toLowerCase();
+  if (lower.startsWith("file:") || lower.includes("sqlite")) {
+    throw new Error(
+      "DATABASE_URL looks like SQLite (file:…). This project uses PostgreSQL only. SQLite files are wiped with the app disk on many hosts (Vercel, Docker without a volume). Use a durable Postgres URL.",
+    );
+  }
+}
+
+async function main() {
+  assertDurableDatabaseUrl();
+
+  console.log(
+    `Seed mode: RESET_DEMO=${RESET_DEMO ? "1" : "0"}, RESET_PASSWORDS=${RESET_PASSWORDS ? "1" : "0"}`,
+  );
+
+  await ensureSeedUsers();
+
+  const student1 = await prisma.user.findUniqueOrThrow({
+    where: { login: "student1" },
+  });
+
+  const course = await ensureSeedCourseAndEnrollment(student1.id);
+
+  if (RESET_DEMO) {
+    await refreshStudent1Demo(student1.id, course.id);
+  } else {
+    await ensureStudent1DemoIfEmpty(student1.id, course.id);
+  }
+
+  const enrollmentCount = await prisma.enrollment.count();
+  console.log(
+    `Enrollment rows now: ${enrollmentCount} (seed never deletes Enrollment).`,
+  );
 }
 
 main()

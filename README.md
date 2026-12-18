@@ -25,7 +25,7 @@ npm run dev
 
 | Переменная | Назначение | Откуда взять |
 |---|---|---|
-| `DATABASE_URL` | Postgres connection string | Neon / Vercel Postgres / локальный Postgres. Формат: `postgresql://USER:PASSWORD@HOST:PORT/DB` |
+| `DATABASE_URL` | **Долговечный** Postgres URL | Neon / Vercel Postgres / локальный Postgres. Формат: `postgresql://USER:PASSWORD@HOST:PORT/DB`. **Не** SQLite / `file:./dev.db` — схема только `postgresql`; файловая БД пропадает при редеплое |
 | `AUTH_SECRET` | Секрет сессий Auth.js | Сгенерировать: `openssl rand -base64 32` |
 | `AUTH_URL` | Базовый URL приложения | Локаль: `http://localhost:3000`. Прод: `https://YOUR-APP.vercel.app` (или свой домен) |
 | `AUTH_TRUST_HOST` | Доверять Host / X-Forwarded-* | Опционально; в коде уже `trustHost: true`. Нужен для `next start`, если `AUTH_URL` не задан |
@@ -55,17 +55,32 @@ AUTH_URL=http://localhost:3000
 
 - Схема: `prisma/schema.prisma`
 - Миграции: `prisma/migrations/`
-- Seed: `prisma/seed.ts` (`npx prisma db seed`)
+- Seed: `prisma/seed.ts` (`npx prisma db seed`) — **один раз** на пустую БД; по умолчанию **не** удаляет `Enrollment`
 - Singleton клиента: `src/lib/prisma.ts`
 - Проверка учителя после seed: `npm run check:seed-teacher` (нужен `DATABASE_URL`)
+- Проверка записей на курс: `npm run check:enrollments`
 
-Локально после смены схемы:
+Локально после смены схемы (migrate безопасен; seed — только если БД пустая / первый запуск):
 
 ```bash
 npx prisma migrate deploy
-npx prisma db seed
+# seed только при первом запуске или пустой БД — не после каждого restart:
+# npx prisma db seed
 npm run check:seed-teacher
+npm run check:enrollments
 ```
+
+### Почему «записи на курс» пропадали
+
+**«Записи на курс»** = строки модели `Enrollment` в Postgres (не `AssignmentIssue` и не флаги доступа).
+
+Перезапуск `npm run dev` / `next start` / обычный Vercel redeploy **сам по себе их не стирает**. Они исчезают только если:
+
+1. `DATABASE_URL` указывает на эфемерную / новую БД (нет Neon/Vercel Postgres, другой URL на Preview, `migrate reset`), или
+2. учитель снял запись / удалил курс (cascade), или
+3. раньше recovery-скрипты снова гоняли seed после каждого сбоя — старый seed ещё и сбрасывал демо-уроки/материалы/`Homework`/`Goal` у `student1` (записи `Enrollment` он и раньше не `deleteMany`, но после пустой БД восстанавливал только seed-пару `student1` → General English B1).
+
+Сейчас seed по умолчанию: upsert пользователей/курса/одной записи `student1`, демо-данные дописывает только если их ещё нет. Жёсткий сброс демо: `SEED_RESET_DEMO=1 npx prisma db seed`. Сброс паролей seed-логинов: `SEED_RESET_PASSWORDS=1`. `vercel-build` делает только `migrate deploy` — **без seed**.
 
 ## Деплой на Vercel + Postgres
 
@@ -94,17 +109,24 @@ Project → **Settings → Environment Variables** (Production, при необ�
 
 `CRON_SECRET` для v1 не нужен. Не коммитьте `.env` / `.vercel`.
 
-После первого успешного деплоя с живой БД один раз прогоните seed (локально
-против prod URL или через Vercel CLI / одноразовый job):
+После первого успешного деплоя с **одной и той же** долговечной БД один раз
+прогоните seed (локально против prod URL или через Vercel CLI / одноразовый job).
+Не запускайте seed на каждый redeploy.
 
 ```bash
 DATABASE_URL="postgresql://…" npx prisma db seed
 DATABASE_URL="postgresql://…" npm run check:seed-teacher
+DATABASE_URL="postgresql://…" npm run check:enrollments
 ```
 
 Ожидаемый вывод check: `OK: seed teacher ready — login=teacher …`.
 Пароль seed-учителя (`teacher` / `teacher123`) — **только для smoke**; сразу
 смените пароль или создайте нового учителя и удалите seed-учётки.
+
+**Действие для Дениса (Vercel):** в Project → Settings → Environment Variables
+для Production задайте стабильный `DATABASE_URL` от Neon / Vercel Postgres
+(pooled), плюс `AUTH_SECRET` и `AUTH_URL`. Preview лучше либо отключить БД-записи,
+либо дать отдельную долговечную Preview-БД — не пустой инстанс на каждый PR.
 
 ### 3. Загрузки файлов
 
@@ -139,11 +161,13 @@ DATABASE_URL="postgresql://…" npm run check:seed-teacher
 | `student1` | `student321` | STUDENT |
 | `student2` | `student321` | STUDENT |
 
-Seed идемпотентен: повторный запуск обновляет тех же пользователей по `login`.
+Seed безопасен по умолчанию: upsert по `login` / фиксированному id курса, **без**
+`deleteMany` по `Enrollment`. Демо-уроки/материалы обновляются только при пустой
+демо-зоне или с `SEED_RESET_DEMO=1`.
 
-**«Мои курсы»** строится из `Enrollment` (не из уроков). Seed записывает только **`student1`**; у **`student2`** курсов нет, пока учитель не запишет его в админке.
+**«Мои курсы»** строится из `Enrollment` (не из уроков). Seed записывает только **`student1`**; у **`student2`** курсов нет, пока учитель не запишет его в админке. Записи, которые учитель сделал в админке, переживают restart и повторный безопасный seed.
 
-Сессия JWT хранит `user.id`. После `migrate reset`, смены `DATABASE_URL` или пересоздания БД старый cookie может указывать на чужой/удалённый id — «Мои курсы» пустые при живом seed. Выйдите и войдите снова (или очистите cookies для `localhost:3000`).
+Сессия JWT хранит `user.id`. После `migrate reset`, смены `DATABASE_URL` или пересоздания БД старый cookie может указывать на чужой/удалённый id — «Мои курсы» пустые при живых строках в БД. Выйдите и войдите снова (или очистите cookies для `localhost:3000`). Код уже чинит id по `login` (`requireSessionUser`).
 
 ### После `git pull` (Windows) — пустые «Мои курсы»
 
@@ -151,14 +175,16 @@ Seed идемпотентен: повторный запуск обновляе�
 git pull
 npm install
 npx prisma migrate deploy
-npx prisma db seed
 rmdir /s /q .next
+npm run check:enrollments
 npm run dev
 ```
 
+Seed после pull **не** нужен, если БД уже живая. Только на совсем пустой БД: `npx prisma db seed`.
+
 1. Выйти из старой сессии (или очистить cookies `localhost:3000`), войти как `student1` / `student321`.
-2. Должен появиться **General English B1**.
-3. Если пусто: тот же `DATABASE_URL` в `.env`, что и для seed; `teacher` / `teacher123` → **Курсы и материалы** / **Ученики** → **Записать ученика** → снова войти учеником.
+2. Должен появиться **General English B1** (если seed когда-то уже был).
+3. Если пусто: тот же `DATABASE_URL` в `.env`, что и у работающего приложения; `teacher` → **Курсы** / **Ученики** → **Записать ученика** → снова войти учеником.
 
 ### `/materials` пустой, 404 или «redirected you too many times» (Windows)
 
@@ -187,9 +213,11 @@ rmdir /s /q .next
 if exist node_modules\.cache rmdir /s /q node_modules\.cache
 npm install
 npx prisma migrate deploy
-npx prisma db seed
+npm run check:enrollments
 npm run dev
 ```
+
+Seed здесь не вызываем — чтобы не трогать живые данные. Только если БД пустая: `npx prisma db seed`.
 
 Потом **только** `http://localhost:3000` (если так в `.env`), войти `student1` / `student321`, открыть `/student/materials` (или `/materials`). Проверка: `npm run diagnose:materials`.
 

@@ -60,7 +60,8 @@ model Course {
   materials   Material[]
 }
 
-/// Ученик ↔ курс
+/// Ученик ↔ курс («записи на курс»). Persists in Postgres via DATABASE_URL —
+/// not wiped by Next restart. Cascade only when User or Course is deleted.
 model Enrollment {
   id        String   @id @default(cuid())
   studentId String
