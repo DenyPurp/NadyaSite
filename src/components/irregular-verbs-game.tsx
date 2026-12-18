@@ -128,6 +128,7 @@ export function IrregularVerbsGame() {
   const [quizRound, setQuizRound] = useState<QuizRound | null>(null);
   const [quizScore, setQuizScore] = useState({ correct: 0, total: 0 });
   const [quizFeedback, setQuizFeedback] = useState<"ok" | "bad" | null>(null);
+  const [quizSelected, setQuizSelected] = useState<string | null>(null);
   const [typedAnswer, setTypedAnswer] = useState("");
   const [quizInputMode, setQuizInputMode] = useState<"choice" | "type">("choice");
 
@@ -171,6 +172,15 @@ export function IrregularVerbsGame() {
     setQuizPrompt(prompt);
     setQuizRound(buildQuizRound([...IRREGULAR_VERBS], prompt));
     setQuizFeedback(null);
+    setQuizSelected(null);
+    setTypedAnswer("");
+  }
+
+  function switchQuizInputMode(next: "choice" | "type") {
+    if (next === quizInputMode) return;
+    setQuizInputMode(next);
+    setQuizFeedback(null);
+    setQuizSelected(null);
     setTypedAnswer("");
   }
 
@@ -225,6 +235,7 @@ export function IrregularVerbsGame() {
   function submitQuizChoice(choice: string) {
     if (!quizRound || quizFeedback) return;
     const ok = answersMatch(quizRound.answer, choice);
+    setQuizSelected(choice);
     setQuizFeedback(ok ? "ok" : "bad");
     setQuizScore((s) => ({
       correct: s.correct + (ok ? 1 : 0),
@@ -482,7 +493,7 @@ export function IrregularVerbsGame() {
               className={
                 quizInputMode === "choice" ? "verbs-chip is-active" : "verbs-chip"
               }
-              onClick={() => setQuizInputMode("choice")}
+              onClick={() => switchQuizInputMode("choice")}
             >
               Варианты
             </button>
@@ -491,7 +502,7 @@ export function IrregularVerbsGame() {
               className={
                 quizInputMode === "type" ? "verbs-chip is-active" : "verbs-chip"
               }
-              onClick={() => setQuizInputMode("type")}
+              onClick={() => switchQuizInputMode("type")}
             >
               Написать
             </button>
@@ -499,18 +510,29 @@ export function IrregularVerbsGame() {
 
           {quizInputMode === "choice" ? (
             <ul className="verbs-quiz-choices">
-              {quizRound.choices.map((choice) => (
-                <li key={choice}>
-                  <button
-                    type="button"
-                    className="verbs-quiz-choice"
-                    disabled={Boolean(quizFeedback)}
-                    onClick={() => submitQuizChoice(choice)}
-                  >
-                    {choice}
-                  </button>
-                </li>
-              ))}
+              {quizRound.choices.map((choice) => {
+                const isAnswer = answersMatch(quizRound.answer, choice);
+                const isPicked = quizSelected !== null && answersMatch(choice, quizSelected);
+                let choiceClass = "verbs-quiz-choice";
+                if (quizFeedback) {
+                  if (isAnswer) choiceClass += " is-correct";
+                  else if (isPicked) choiceClass += " is-wrong";
+                } else if (isPicked) {
+                  choiceClass += " is-selected";
+                }
+                return (
+                  <li key={choice}>
+                    <button
+                      type="button"
+                      className={choiceClass}
+                      disabled={Boolean(quizFeedback)}
+                      onClick={() => submitQuizChoice(choice)}
+                    >
+                      {choice}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <form

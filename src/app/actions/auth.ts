@@ -5,6 +5,8 @@ import { establishCredentialsSession, signOut } from "@/auth";
 
 export type LoginState = {
   error?: string;
+  /** Kept after a failed attempt so the student does not retype the login. */
+  login?: string;
   /** Set on success — client does a full navigation to avoid post-action cookies() bugs. */
   redirectTo?: string;
 };
@@ -82,13 +84,14 @@ export async function loginAction(
   const password = String(formData.get("password") ?? "");
 
   if (!login || !password) {
-    return { error: "Введите логин и пароль." };
+    return { error: "Введите логин и пароль.", login };
   }
 
   const debug = showAuthDebug();
 
   if (!process.env.AUTH_SECRET) {
     return {
+      login,
       error: debug
         ? "Не удалось войти. (MissingSecret: задайте AUTH_SECRET в .env)"
         : "Не удалось войти. Попробуйте ещё раз.",
@@ -101,22 +104,24 @@ export async function loginAction(
   } catch (error) {
     const type = readAuthErrorType(error);
     if (type === "CredentialsSignin") {
-      return { error: "Неверный логин или пароль." };
+      return { error: "Неверный логин или пароль.", login };
     }
     if (type) {
       console.error("[loginAction] AuthError", type, error);
       if (debug) {
         return {
+          login,
           error: `Не удалось войти. Попробуйте ещё раз. (${authErrorDetail(error, type)})`,
         };
       }
-      return { error: "Не удалось войти. Попробуйте ещё раз." };
+      return { error: "Не удалось войти. Попробуйте ещё раз.", login };
     }
 
     console.error("[loginAction] non-AuthError", error);
     if (debug) {
       const message = error instanceof Error ? error.message : String(error);
       return {
+        login,
         error: `Не удалось войти. Попробуйте ещё раз. (${message.slice(0, 160)})`,
       };
     }

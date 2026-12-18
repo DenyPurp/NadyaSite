@@ -9,7 +9,7 @@ export type SiteNavVariant = "student" | "teacher";
 
 type SiteNavProps = {
   variant: SiteNavVariant;
-  /** Optional controls on the right (e.g. season switcher). */
+  /** Optional controls on the right of the nav. */
   trailing?: ReactNode;
 };
 
@@ -69,7 +69,7 @@ export function SiteNav({ variant, trailing }: SiteNavProps) {
   );
 }
 
-/** Lightweight placeholder while season / session chrome resolves. */
+/** Lightweight placeholder while session chrome resolves. */
 export function SiteNavFallback({
   variant = "student",
 }: {
