@@ -170,6 +170,8 @@ model Homework {
   date        DateTime @db.Date
   title       String
   description String?
+  /// Файл учителя к заданию (/api/uploads/teacher/…); только этот ученик
+  fileUrl     String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

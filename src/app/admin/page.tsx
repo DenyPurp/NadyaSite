@@ -40,6 +40,7 @@ import {
   upcomingChestOpenOptions,
 } from "@/lib/moscow-time";
 import { prisma } from "@/lib/prisma";
+import { resolveHomeworkAttachment, uploadFileLabel } from "@/lib/uploads";
 
 async function AdminBody() {
   const session = await auth();
@@ -910,64 +911,85 @@ async function AdminBody() {
                 <p className="admin-note">Пока нет домашних заданий.</p>
               ) : (
                 <ul className="admin-list admin-list--hw admin-list--dense">
-                  {homeworks.map((hw) => (
-                    <li
-                      key={hw.id}
-                      className="admin-list-item admin-list-item--row"
-                    >
-                      <p className="admin-item-title">
-                        {lessonDateKey(hw.date)} · {hw.title}
-                      </p>
-                      <p className="admin-meta">
-                        {hw.student.displayName} ({hw.student.login})
-                        {hw.submissions.length > 0 ? " · сдано" : " · открыто"}
-                      </p>
-                      {hw.description ? (
-                        <p className="admin-item-body">{hw.description}</p>
-                      ) : null}
-                      {hw.submissions.length > 0 ? (
-                        <div className="admin-hw-subs">
-                          <p className="admin-meta">Ответ ученика:</p>
-                          <ul className="admin-hw-files">
-                            {hw.submissions.map((sub) => (
-                              <li key={sub.id}>
-                                <a
-                                  href={sub.fileUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  download={sub.fileName}
-                                  className="admin-hw-file-link"
-                                >
-                                  {sub.fileName}
-                                </a>
-                                <span className="admin-meta">
-                                  {" "}
-                                  ·{" "}
-                                  {sub.submittedAt.toLocaleString("ru-RU", {
-                                    day: "2-digit",
-                                    month: "2-digit",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ) : (
-                        <p className="admin-meta">Вложений пока нет.</p>
-                      )}
-                      <AdminForm
-                        action={deleteHomeworkAction}
-                        submitLabel="Удалить ДЗ"
-                        danger
-                        confirmMessage={`Удалить задание «${hw.title}»?`}
-                        className="admin-form admin-form--row"
+                  {homeworks.map((hw) => {
+                    const attachment = resolveHomeworkAttachment(
+                      hw.description,
+                      hw.fileUrl,
+                    );
+                    return (
+                      <li
+                        key={hw.id}
+                        className="admin-list-item admin-list-item--row"
                       >
-                        <input type="hidden" name="id" value={hw.id} />
-                      </AdminForm>
-                    </li>
-                  ))}
+                        <p className="admin-item-title">
+                          {lessonDateKey(hw.date)} · {hw.title}
+                        </p>
+                        <p className="admin-meta">
+                          {hw.student.displayName} ({hw.student.login})
+                          {hw.submissions.length > 0 ? " · сдано" : " · открыто"}
+                        </p>
+                        {attachment.description ? (
+                          <p className="admin-item-body">
+                            {attachment.description}
+                          </p>
+                        ) : null}
+                        {attachment.fileUrl ? (
+                          <p className="admin-meta">
+                            <a
+                              href={attachment.fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              download={uploadFileLabel(attachment.fileUrl)}
+                              className="admin-hw-file-link"
+                            >
+                              Файл задания · {uploadFileLabel(attachment.fileUrl)}
+                            </a>
+                          </p>
+                        ) : null}
+                        {hw.submissions.length > 0 ? (
+                          <div className="admin-hw-subs">
+                            <p className="admin-meta">Ответ ученика:</p>
+                            <ul className="admin-hw-files">
+                              {hw.submissions.map((sub) => (
+                                <li key={sub.id}>
+                                  <a
+                                    href={sub.fileUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    download={sub.fileName}
+                                    className="admin-hw-file-link"
+                                  >
+                                    {sub.fileName}
+                                  </a>
+                                  <span className="admin-meta">
+                                    {" "}
+                                    ·{" "}
+                                    {sub.submittedAt.toLocaleString("ru-RU", {
+                                      day: "2-digit",
+                                      month: "2-digit",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : (
+                          <p className="admin-meta">Вложений пока нет.</p>
+                        )}
+                        <AdminForm
+                          action={deleteHomeworkAction}
+                          submitLabel="Удалить ДЗ"
+                          danger
+                          confirmMessage={`Удалить задание «${hw.title}»?`}
+                          className="admin-form admin-form--row"
+                        >
+                          <input type="hidden" name="id" value={hw.id} />
+                        </AdminForm>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

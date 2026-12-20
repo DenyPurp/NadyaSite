@@ -908,6 +908,11 @@ button.calendar-cell:not(:disabled):hover {
   max-width: 42ch;
 }
 
+.homework-item > .homework-file-link {
+  font-size: 0.88rem;
+  width: fit-content;
+}
+
 .homework-submit {
   display: flex;
   flex-direction: column;

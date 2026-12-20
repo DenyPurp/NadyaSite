@@ -34,6 +34,47 @@ export function buildUploadApiUrl(scope: string, storedName: string): string {
   return `/api/uploads/${scope}/${storedName}`;
 }
 
+/** Last path segment of an upload URL, for download labels. */
+export function uploadFileLabel(url: string): string {
+  try {
+    const pathName = url.startsWith("http") ? new URL(url).pathname : url;
+    const name = pathName.split("/").filter(Boolean).pop();
+    return name || "файл";
+  } catch {
+    return "файл";
+  }
+}
+
+const LEGACY_HOMEWORK_FILE_LINE =
+  /(?:^|\n)Файл:\s*(\/api\/uploads\/[A-Za-z0-9._\-]+\/[A-Za-z0-9._\-а-яА-ЯёЁ]+)(?=\n|$)/;
+
+/**
+ * Teacher homework files used to be appended to the description as
+ * `Файл: /api/uploads/...`. Prefer the dedicated field; fall back to that line
+ * and strip it so the student never sees a raw path.
+ */
+export function resolveHomeworkAttachment(
+  description: string | null,
+  storedFileUrl?: string | null,
+): { description: string | null; fileUrl: string | null } {
+  const fromField =
+    storedFileUrl && isSafeUploadApiUrl(storedFileUrl) ? storedFileUrl : null;
+
+  let text = description ?? "";
+  let fromLegacy: string | null = null;
+  const match = text.match(LEGACY_HOMEWORK_FILE_LINE);
+  if (match?.[1] && isSafeUploadApiUrl(match[1])) {
+    fromLegacy = match[1];
+    text = text.replace(LEGACY_HOMEWORK_FILE_LINE, "\n");
+  }
+
+  const cleaned = text.replace(/\n{2,}/g, "\n").trim();
+  return {
+    description: cleaned || null,
+    fileUrl: fromField ?? fromLegacy,
+  };
+}
+
 export function resolveUploadDiskPath(
   scope: string,
   fileName: string,
@@ -55,7 +96,7 @@ export function resolveUploadDiskPath(
 /**
  * TEACHER — any scoped upload.
  * STUDENT — own folder always; teacher/ only when referenced by an allowed
- * material or an open chest issue for that student.
+ * material, an open chest issue, or that student's own homework attachment.
  */
 export async function canReadUpload(
   role: Role,
@@ -85,6 +126,22 @@ export async function canReadUpload(
     select: { issueDate: true },
   });
   if (chest && lessonDateKey(chest.issueDate) <= todayKey) {
+    return true;
+  }
+
+  const homeworkRows = await prisma.homework.findMany({
+    where: {
+      studentId: userId,
+      OR: [{ fileUrl: url }, { description: { contains: url } }],
+    },
+    select: { fileUrl: true, description: true },
+  });
+  if (
+    homeworkRows.some(
+      (row) =>
+        resolveHomeworkAttachment(row.description, row.fileUrl).fileUrl === url,
+    )
+  ) {
     return true;
   }
 

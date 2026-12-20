@@ -1,5 +1,6 @@
 import type { HomeworkDTO } from "@/lib/dashboard";
 import { HomeworkSubmit } from "@/components/homework-submit";
+import { uploadFileLabel } from "@/lib/uploads";
 
 type HomeworkListProps = {
   items: HomeworkDTO[];
@@ -36,6 +37,17 @@ export function HomeworkList({ items }: HomeworkListProps) {
               </div>
               {item.description ? (
                 <p className="homework-desc">{item.description}</p>
+              ) : null}
+              {item.fileUrl ? (
+                <a
+                  className="homework-file-link"
+                  href={item.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={uploadFileLabel(item.fileUrl)}
+                >
+                  Скачать файл задания · {uploadFileLabel(item.fileUrl)}
+                </a>
               ) : null}
               <HomeworkSubmit
                 homeworkId={item.id}
