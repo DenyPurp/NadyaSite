@@ -217,26 +217,44 @@ a {
   opacity: 0.7;
 }
 
-.password-reveal {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: fit-content;
-  margin-top: 0.15rem;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--ink);
-  cursor: pointer;
+.password-field {
+  position: relative;
 }
 
-.field .password-reveal input[type="checkbox"] {
-  width: 1.05rem;
-  height: 1.05rem;
+.field .password-field input {
+  padding-right: 2.85rem;
+}
+
+.password-eye {
+  position: absolute;
+  top: 50%;
+  right: 0.28rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
   padding: 0;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: var(--midnight-green);
+  border: none;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--midnight-green);
   cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.password-eye:hover:not(:disabled) {
+  color: var(--dark-green);
+  background: color-mix(in srgb, var(--moss-green) 18%, transparent);
+}
+
+.password-eye:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.password-eye svg {
+  display: block;
 }
 
 .form-error {
