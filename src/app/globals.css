@@ -2102,6 +2102,140 @@ button.calendar-cell:not(:disabled):hover {
   max-width: 28rem;
 }
 
+.student-bulk-enroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 0.9rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 65%, transparent);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+.student-bulk-enroll-title {
+  font-size: 1.1rem;
+}
+
+.student-picker {
+  position: relative;
+  margin: 0;
+  padding: 0.7rem 0.75rem 0.8rem;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 70%, transparent);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--paper) 82%, white);
+  min-width: 0;
+}
+
+.student-picker-legend {
+  padding: 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.student-picker-hint {
+  margin-top: 0.15rem;
+  max-width: none;
+}
+
+.student-picker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.85rem;
+  align-items: end;
+  margin-top: 0.55rem;
+}
+
+.student-picker-class {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.student-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.student-picker-btn {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 80%, var(--ink));
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.7rem;
+  background: color-mix(in srgb, var(--paper) 70%, white);
+  color: var(--ink);
+}
+
+.student-picker-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.student-picker-count {
+  margin: 0.55rem 0 0.35rem;
+  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+
+.student-picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-height: 14rem;
+  overflow: auto;
+}
+
+.student-picker-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.45rem 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.3rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.student-picker-row:hover {
+  background: color-mix(in srgb, var(--moss) 12%, transparent);
+}
+
+.student-picker input[type="checkbox"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--midnight-green);
+}
+
+.student-picker-name {
+  min-width: 0;
+}
+
+.student-picker-class-tag {
+  font-size: 0.82rem;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  white-space: nowrap;
+}
+
+.student-picker-required {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .admin-temp-password {
   margin: 0;
   padding: 0.65rem 0.85rem;
@@ -3080,6 +3214,11 @@ button.calendar-cell:not(:disabled):hover {
   .login-submit,
   .field input {
     min-height: 2.85rem;
+  }
+
+  .student-picker input[type="checkbox"],
+  .student-picker-required {
+    min-height: 0;
   }
 
   .home-center {

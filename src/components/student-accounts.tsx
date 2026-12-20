@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createStudentAction,
   enrollStudentAction,
@@ -9,6 +9,7 @@ import {
   updateStudentAction,
 } from "@/app/actions/admin";
 import { AdminForm } from "@/components/admin-form";
+import { StudentMultiPicker } from "@/components/student-multi-picker";
 
 export type StudentEnrollmentRow = {
   id: string;
@@ -36,6 +37,86 @@ type StudentAccountsProps = {
   /** When false, hide the create form (used if parent already rendered it). */
   showCreateForm?: boolean;
 };
+
+function BulkCourseEnroll({
+  students,
+  courses,
+}: {
+  students: StudentAccountRow[];
+  courses: CourseOption[];
+}) {
+  const [courseId, setCourseId] = useState("");
+  const courseRef = useRef<HTMLSelectElement>(null);
+
+  useEffect(() => {
+    const form = courseRef.current?.closest("form");
+    if (!form) return;
+    const onReset = () => setCourseId("");
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, []);
+
+  const unenrolled = useMemo(() => {
+    if (!courseId) return [];
+    return students
+      .filter((s) => !s.enrollments.some((e) => e.courseId === courseId))
+      .map((s) => ({
+        id: s.id,
+        login: s.login,
+        displayName: s.displayName,
+        schoolClass: s.schoolClass,
+      }));
+  }, [students, courseId]);
+
+  if (courses.length === 0 || students.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="student-bulk-enroll">
+      <h3 className="admin-section-title student-bulk-enroll-title">
+        Записать на курс
+      </h3>
+      <p className="admin-note">
+        Можно записать одного ученика или сразу нескольких. Поштучная запись в
+        таблице ниже тоже работает.
+      </p>
+      <AdminForm action={enrollStudentAction} submitLabel="Записать">
+        <div className="field">
+          <label htmlFor="bulk-enroll-course">Курс</label>
+          <select
+            ref={courseRef}
+            id="bulk-enroll-course"
+            name="courseId"
+            required
+            value={courseId}
+            onChange={(e) => setCourseId(e.target.value)}
+          >
+            <option value="" disabled>
+              Выберите курс
+            </option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+        </div>
+        {courseId ? (
+          <StudentMultiPicker
+            key={courseId}
+            idPrefix="bulk-enroll"
+            students={unenrolled}
+            legend="Кого записать"
+            emptyLabel="Все ученики уже записаны на этот курс."
+          />
+        ) : (
+          <p className="admin-note">Сначала выберите курс.</p>
+        )}
+      </AdminForm>
+    </div>
+  );
+}
 
 export function StudentAccounts({
   students,
@@ -124,6 +205,8 @@ export function StudentAccounts({
           задания и сдачи при этом сохраняются.
         </p>
       )}
+
+      <BulkCourseEnroll students={students} courses={courses} />
 
       <div className="field student-search">
         <label htmlFor="stu-search">Поиск по имени, логину или курсу</label>
