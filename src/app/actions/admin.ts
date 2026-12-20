@@ -26,6 +26,7 @@ export type AdminActionState = {
 
 const BCRYPT_ROUNDS = 10;
 const LOGIN_RE = /^[a-zA-Z0-9._-]{3,32}$/;
+const STUDENT_PASSWORD_MIN = 4;
 const TEMP_PASSWORD_ALPHABET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
@@ -577,8 +578,8 @@ export async function createStudentAction(
   if (!tempPassword) {
     tempPassword = generateTempPassword();
   }
-  if (tempPassword.length < 6) {
-    return { error: "Временный пароль — не короче 6 символов." };
+  if (tempPassword.length < STUDENT_PASSWORD_MIN) {
+    return { error: "Временный пароль — не короче 4 символов." };
   }
 
   const existing = await prisma.user.findUnique({ where: { login } });
@@ -677,8 +678,8 @@ export async function resetStudentPasswordAction(
   if (!tempPassword) {
     tempPassword = generateTempPassword();
   }
-  if (tempPassword.length < 6) {
-    return { error: "Временный пароль — не короче 6 символов." };
+  if (tempPassword.length < STUDENT_PASSWORD_MIN) {
+    return { error: "Временный пароль — не короче 4 символов." };
   }
 
   const passwordHash = await hash(tempPassword, BCRYPT_ROUNDS);

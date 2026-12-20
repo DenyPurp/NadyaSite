@@ -282,6 +282,7 @@ async function AdminBody() {
         <AdminCollapse summary="Добавить ученика">
           <p className="admin-note">
             Аккаунты создаёт только учитель. Самостоятельной регистрации нет.
+            Временный пароль — не короче 4 символов.
           </p>
           <AdminForm action={createStudentAction} submitLabel="Создать ученика">
             <div className="admin-form-grid">
@@ -302,7 +303,8 @@ async function AdminBody() {
                   name="tempPassword"
                   type="text"
                   autoComplete="new-password"
-                  placeholder="оставьте пустым — сгенерируем"
+                  minLength={4}
+                  placeholder="не короче 4 символов; пусто — сгенерируем"
                 />
               </div>
               <div className="field">
