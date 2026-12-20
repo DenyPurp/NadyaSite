@@ -10,6 +10,7 @@ import {
   partsFromDayKey,
   utcDateFromDayKey,
 } from "@/lib/moscow-time";
+import { lookupUsersByLoginIgnoreCase } from "@/lib/login-lookup";
 import { prisma } from "@/lib/prisma";
 import {
   TEACHER_UPLOAD_SCOPE,
@@ -813,8 +814,8 @@ export async function createStudentAction(
     return { error: "Временный пароль — не короче 4 символов." };
   }
 
-  const existing = await prisma.user.findUnique({ where: { login } });
-  if (existing) {
+  const existing = await lookupUsersByLoginIgnoreCase(login);
+  if (existing.kind !== "none") {
     return { error: "Такой логин уже занят." };
   }
 

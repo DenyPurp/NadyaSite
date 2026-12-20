@@ -2,6 +2,10 @@
 
 import { AuthError } from "next-auth";
 import { establishCredentialsSession, signOut } from "@/auth";
+import {
+  LOGIN_CASE_CONFLICT_ERROR,
+  lookupUsersByLoginIgnoreCase,
+} from "@/lib/login-lookup";
 
 export type LoginState = {
   error?: string;
@@ -85,6 +89,25 @@ export async function loginAction(
 
   if (!login || !password) {
     return { error: "Введите логин и пароль.", login };
+  }
+
+  try {
+    const lookup = await lookupUsersByLoginIgnoreCase(login);
+    if (lookup.kind === "conflict") {
+      console.error("[loginAction] login case conflict", login, lookup.logins);
+      return { error: LOGIN_CASE_CONFLICT_ERROR, login };
+    }
+  } catch (error) {
+    console.error("[loginAction] login lookup failed", error);
+    const debugLookup = showAuthDebug();
+    if (debugLookup) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        login,
+        error: `Не удалось войти. Попробуйте ещё раз. (${message.slice(0, 160)})`,
+      };
+    }
+    return { error: "Не удалось войти. Попробуйте ещё раз.", login };
   }
 
   const debug = showAuthDebug();

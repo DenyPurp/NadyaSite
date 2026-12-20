@@ -6,6 +6,7 @@ import { compare } from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import type { Role } from "@prisma/client";
 import { authConfig } from "@/auth.config";
+import { lookupUsersByLoginIgnoreCase } from "@/lib/login-lookup";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -74,14 +75,19 @@ const authOptions = {
         }
 
         try {
-          const user = await prisma.user.findUnique({
-            where: { login: trimmedLogin },
-          });
-
-          if (!user) {
+          const lookup = await lookupUsersByLoginIgnoreCase(trimmedLogin);
+          if (lookup.kind !== "one") {
+            if (lookup.kind === "conflict") {
+              console.error(
+                "[auth] login case conflict",
+                trimmedLogin,
+                lookup.logins,
+              );
+            }
             return null;
           }
 
+          const user = lookup.user;
           const passwordOk = await compare(password, user.passwordHash);
           if (!passwordOk) {
             return null;

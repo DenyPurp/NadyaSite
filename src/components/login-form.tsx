@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { loginAction, type LoginState } from "@/app/actions/auth";
 
 const initialState: LoginState = {};
 
 function russianValidityMessage(input: HTMLInputElement): string {
   if (input.validity.valueMissing) {
-    return input.type === "password"
+    return input.name === "password"
       ? "Введите пароль."
       : "Введите логин.";
   }
@@ -16,6 +16,7 @@ function russianValidityMessage(input: HTMLInputElement): string {
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     if (!state.redirectTo) return;
@@ -50,6 +51,8 @@ export function LoginForm() {
           name="login"
           type="text"
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           autoFocus
           disabled={pending || navigating}
@@ -62,12 +65,22 @@ export function LoginForm() {
         <input
           id="password"
           name="password"
-          type="password"
+          type={showPassword ? "text" : "password"}
           autoComplete="current-password"
           required
           disabled={pending || navigating}
           key={state.error ? `pw-err-${state.error}` : "pw-ok"}
         />
+        <label className="password-reveal" htmlFor="show-password">
+          <input
+            id="show-password"
+            type="checkbox"
+            checked={showPassword}
+            disabled={pending || navigating}
+            onChange={(e) => setShowPassword(e.target.checked)}
+          />
+          Показать пароль
+        </label>
       </div>
       {state.error ? (
         <p className="form-error" role="alert">
