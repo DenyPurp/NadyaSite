@@ -56,7 +56,7 @@ async function StudentHome() {
           <StudentCalendar lessons={lessons} todayKey={todayKey} compact />
         </div>
         <div className="dash-top-side">
-          <HomeworkList items={homework} />
+          <HomeworkList items={homework} todayKey={todayKey} />
         </div>
       </div>
 
