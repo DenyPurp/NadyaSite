@@ -854,6 +854,44 @@ button.calendar-cell:not(:disabled):hover {
   max-width: 36ch;
 }
 
+.homework-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.homework-group-title {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--moss-deep);
+}
+
+.homework-status {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  width: fit-content;
+}
+
+.homework-status--today {
+  color: #105666;
+}
+
+.homework-status--overdue {
+  color: #d3968c;
+}
+
+.homework-status--submitted {
+  color: #0a3323;
+}
+
+.homework-status--later {
+  color: color-mix(in srgb, var(--ink) 58%, #839958);
+}
+
 .homework-list,
 .goals-list {
   list-style: none;
