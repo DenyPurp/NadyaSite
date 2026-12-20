@@ -14,6 +14,71 @@ function russianValidityMessage(input: HTMLInputElement): string {
   return "Проверьте это поле.";
 }
 
+function EyeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.4 12s3.6-6.4 9.6-6.4S21.6 12 21.6 12 18 18.4 12 18.4 2.4 12 2.4 12Z"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="2.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+      />
+    </svg>
+  );
+}
+
+function EyeOffIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M2.4 12s3.6-6.4 9.6-6.4S21.6 12 21.6 12 18 18.4 12 18.4 2.4 12 2.4 12Z"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="2.7"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+      />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        d="M4.2 4.2 19.8 19.8"
+      />
+    </svg>
+  );
+}
+
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
   const [showPassword, setShowPassword] = useState(false);
@@ -62,25 +127,28 @@ export function LoginForm() {
       </div>
       <div className="field">
         <label htmlFor="password">Пароль</label>
-        <input
-          id="password"
-          name="password"
-          type={showPassword ? "text" : "password"}
-          autoComplete="current-password"
-          required
-          disabled={pending || navigating}
-          key={state.error ? `pw-err-${state.error}` : "pw-ok"}
-        />
-        <label className="password-reveal" htmlFor="show-password">
+        <div className="password-field">
           <input
-            id="show-password"
-            type="checkbox"
-            checked={showPassword}
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
             disabled={pending || navigating}
-            onChange={(e) => setShowPassword(e.target.checked)}
+            key={state.error ? `pw-err-${state.error}` : "pw-ok"}
           />
-          Показать пароль
-        </label>
+          <button
+            type="button"
+            className="password-eye"
+            aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+            aria-controls="password"
+            aria-pressed={showPassword}
+            disabled={pending || navigating}
+            onClick={() => setShowPassword((visible) => !visible)}
+          >
+            {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        </div>
       </div>
       {state.error ? (
         <p className="form-error" role="alert">
