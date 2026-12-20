@@ -65,7 +65,8 @@ export function StudentAccounts({
         <>
           <p className="admin-note">
             Аккаунты создаёт только учитель. Передайте ученику логин и временный
-            пароль — самостоятельной регистрации нет.
+            пароль — самостоятельной регистрации нет. Пароль — не короче 4
+            символов.
           </p>
           <AdminForm action={createStudentAction} submitLabel="Создать ученика">
             <div className="admin-form-grid">
@@ -86,7 +87,8 @@ export function StudentAccounts({
                   name="tempPassword"
                   type="text"
                   autoComplete="new-password"
-                  placeholder="оставьте пустым — сгенерируем"
+                  minLength={4}
+                  placeholder="не короче 4 символов; пусто — сгенерируем"
                 />
               </div>
               <div className="field">
@@ -290,8 +292,12 @@ export function StudentAccounts({
                               name="tempPassword"
                               type="text"
                               autoComplete="new-password"
-                              placeholder="пусто — сгенерируем"
+                              minLength={4}
+                              placeholder="не короче 4 символов; пусто — сгенерируем"
                             />
+                            <p className="admin-note">
+                              Не короче 4 символов. Пустое поле — сгенерируем.
+                            </p>
                           </div>
                         </AdminForm>
                       </details>
