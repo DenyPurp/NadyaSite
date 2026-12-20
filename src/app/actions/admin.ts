@@ -79,6 +79,64 @@ function parseSchoolClass(raw: FormDataEntryValue | null): string | null {
   return text ? text.slice(0, 16) : null;
 }
 
+/** One or many `studentId` values from a select or checkbox group. */
+function parseStudentIds(formData: FormData): string[] {
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const raw of formData.getAll("studentId")) {
+    const id = String(raw ?? "").trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
+
+async function loadSelectedStudents(ids: string[]) {
+  if (ids.length === 0) {
+    return { error: "Выберите хотя бы одного ученика." } as const;
+  }
+
+  const rows = await prisma.user.findMany({
+    where: { id: { in: ids }, role: Role.STUDENT },
+    select: { id: true, displayName: true },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const students: { id: string; displayName: string }[] = [];
+  for (const id of ids) {
+    const row = byId.get(id);
+    if (!row) {
+      return { error: "Один из выбранных учеников не найден." } as const;
+    }
+    students.push(row);
+  }
+  return { students } as const;
+}
+
+function pupilsPhrase(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} ученик`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} ученика`;
+  }
+  return `${count} учеников`;
+}
+
+function pupilsGenitive(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} ученика`;
+  return `${count} учеников`;
+}
+
+function pupilsDative(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} ученику`;
+  return `${count} ученикам`;
+}
+
 export async function createCourseAction(
   _prev: AdminActionState,
   formData: FormData,
@@ -254,13 +312,13 @@ export async function createHomeworkAction(
     return { error: "Нет доступа." };
   }
 
-  const studentId = String(formData.get("studentId") ?? "").trim();
+  const studentIds = parseStudentIds(formData);
   const dateKey = String(formData.get("date") ?? "").trim();
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const fileUrl = String(formData.get("fileUrl") ?? "").trim();
 
-  if (!studentId || !dateKey || !title) {
+  if (studentIds.length === 0 || !dateKey || !title) {
     return { error: "Укажите ученика, дату и задание." };
   }
 
@@ -268,31 +326,35 @@ export async function createHomeworkAction(
     return { error: "Дата в формате YYYY-MM-DD." };
   }
 
-  const student = await prisma.user.findFirst({
-    where: { id: studentId, role: Role.STUDENT },
-    select: { id: true },
-  });
-  if (!student) {
-    return { error: "Ученик не найден." };
+  const loaded = await loadSelectedStudents(studentIds);
+  if ("error" in loaded) {
+    return { error: loaded.error };
   }
 
   if (fileUrl && !isSafeTeacherUploadUrl(fileUrl)) {
     return { error: "Некорректный путь к загруженному файлу." };
   }
 
-  await prisma.homework.create({
-    data: {
+  const date = utcDateFromDayKey(dateKey);
+  await prisma.homework.createMany({
+    data: loaded.students.map((student) => ({
       studentId: student.id,
-      date: utcDateFromDayKey(dateKey),
+      date,
       title,
       description: description || null,
       fileUrl: fileUrl || null,
-    },
+    })),
   });
 
   revalidatePath("/admin");
   revalidatePath("/");
-  return { ok: true, message: "Домашнее задание добавлено." };
+  return {
+    ok: true,
+    message:
+      loaded.students.length === 1
+        ? "Домашнее задание добавлено."
+        : `Домашнее задание назначено ${pupilsDative(loaded.students.length)}.`,
+  };
 }
 
 export async function deleteHomeworkAction(
@@ -322,11 +384,11 @@ export async function createChestAssignmentAction(
     return { error: "Нет доступа." };
   }
 
-  const studentId = String(formData.get("studentId") ?? "").trim();
+  const studentIds = parseStudentIds(formData);
   const openDayKey = String(formData.get("openDayKey") ?? "").trim();
   const photoUrl = String(formData.get("fileUrl") ?? "").trim();
 
-  if (!studentId || !openDayKey) {
+  if (studentIds.length === 0 || !openDayKey) {
     return { error: "Укажите ученика и дату открытия 10/20." };
   }
 
@@ -343,38 +405,46 @@ export async function createChestAssignmentAction(
     return { error: "Загрузите фото задания." };
   }
 
-  const student = await prisma.user.findFirst({
-    where: { id: studentId, role: Role.STUDENT },
-    select: { id: true },
-  });
-  if (!student) {
-    return { error: "Ученик не найден." };
+  const loaded = await loadSelectedStudents(studentIds);
+  if ("error" in loaded) {
+    return { error: loaded.error };
   }
 
-  await prisma.assignmentIssue.upsert({
-    where: {
-      studentId_issueDate: {
-        studentId,
-        issueDate: utcDateFromDayKey(openDayKey),
-      },
-    },
-    create: {
-      studentId,
-      issueDate: utcDateFromDayKey(openDayKey),
-      photoUrl,
-      completedAt: null,
-      viewedAt: null,
-    },
-    update: {
-      photoUrl,
-      completedAt: null,
-      viewedAt: null,
-    },
-  });
+  const issueDate = utcDateFromDayKey(openDayKey);
+  await prisma.$transaction(
+    loaded.students.map((student) =>
+      prisma.assignmentIssue.upsert({
+        where: {
+          studentId_issueDate: {
+            studentId: student.id,
+            issueDate,
+          },
+        },
+        create: {
+          studentId: student.id,
+          issueDate,
+          photoUrl,
+          completedAt: null,
+          viewedAt: null,
+        },
+        update: {
+          photoUrl,
+          completedAt: null,
+          viewedAt: null,
+        },
+      }),
+    ),
+  );
 
   revalidatePath("/admin");
   revalidatePath("/");
-  return { ok: true, message: "Выдача 10/20 сохранена." };
+  return {
+    ok: true,
+    message:
+      loaded.students.length === 1
+        ? "Выдача 10/20 сохранена."
+        : `Выдача 10/20 сохранена для ${pupilsGenitive(loaded.students.length)}.`,
+  };
 }
 
 export async function deleteChestAssignmentAction(
@@ -476,33 +546,36 @@ export async function createGoalAction(
     return { error: "Нет доступа." };
   }
 
-  const studentId = String(formData.get("studentId") ?? "").trim();
+  const studentIds = parseStudentIds(formData);
   const title = String(formData.get("title") ?? "").trim();
   const progress = clampProgress(Number(formData.get("progress") ?? 0));
 
-  if (!studentId || !title) {
+  if (studentIds.length === 0 || !title) {
     return { error: "Укажите ученика и цель." };
   }
 
-  const student = await prisma.user.findFirst({
-    where: { id: studentId, role: Role.STUDENT },
-    select: { id: true },
-  });
-  if (!student) {
-    return { error: "Ученик не найден." };
+  const loaded = await loadSelectedStudents(studentIds);
+  if ("error" in loaded) {
+    return { error: loaded.error };
   }
 
-  await prisma.goal.create({
-    data: {
+  await prisma.goal.createMany({
+    data: loaded.students.map((student) => ({
       studentId: student.id,
       title,
       progress,
-    },
+    })),
   });
 
   revalidatePath("/admin");
   revalidatePath("/");
-  return { ok: true, message: "Цель создана." };
+  return {
+    ok: true,
+    message:
+      loaded.students.length === 1
+        ? "Цель создана."
+        : `Цель создана для ${pupilsGenitive(loaded.students.length)}.`,
+  };
 }
 
 export async function updateGoalProgressAction(
@@ -710,46 +783,74 @@ export async function enrollStudentAction(
     return { error: "Нет доступа." };
   }
 
-  const studentId = String(formData.get("studentId") ?? "").trim();
+  const studentIds = parseStudentIds(formData);
   const courseId = String(formData.get("courseId") ?? "").trim();
 
-  if (!studentId || !courseId) {
+  if (studentIds.length === 0 || !courseId) {
     return { error: "Укажите ученика и курс." };
   }
 
-  const [student, course] = await Promise.all([
-    prisma.user.findFirst({
-      where: { id: studentId, role: Role.STUDENT },
-      select: { id: true, displayName: true },
-    }),
+  const [loaded, course] = await Promise.all([
+    loadSelectedStudents(studentIds),
     prisma.course.findUnique({
       where: { id: courseId },
       select: { id: true, title: true },
     }),
   ]);
 
-  if (!student) {
-    return { error: "Ученик не найден." };
+  if ("error" in loaded) {
+    return { error: loaded.error };
   }
   if (!course) {
     return { error: "Курс не найден." };
   }
 
-  try {
-    await prisma.enrollment.create({
-      data: { studentId, courseId },
-    });
-  } catch {
-    return { error: "Этот ученик уже записан на курс." };
+  const existing = await prisma.enrollment.findMany({
+    where: {
+      courseId,
+      studentId: { in: loaded.students.map((s) => s.id) },
+    },
+    select: { studentId: true },
+  });
+  const already = new Set(existing.map((row) => row.studentId));
+  const toEnroll = loaded.students.filter((s) => !already.has(s.id));
+
+  if (toEnroll.length === 0) {
+    return {
+      error:
+        loaded.students.length === 1
+          ? "Этот ученик уже записан на курс."
+          : "Выбранные ученики уже записаны на курс.",
+    };
   }
+
+  await prisma.enrollment.createMany({
+    data: toEnroll.map((student) => ({
+      studentId: student.id,
+      courseId,
+    })),
+    skipDuplicates: true,
+  });
 
   revalidatePath("/admin");
   revalidatePath("/", "layout");
   revalidatePath("/materials");
   revalidatePath("/student/materials");
+
+  if (toEnroll.length === 1 && already.size === 0) {
+    return {
+      ok: true,
+      message: `«${toEnroll[0]!.displayName}» записан на «${course.title}».`,
+    };
+  }
+
+  const skipped =
+    already.size > 0
+      ? ` Уже были на курсе: ${already.size}.`
+      : "";
   return {
     ok: true,
-    message: `«${student.displayName}» записан на «${course.title}».`,
+    message: `На «${course.title}» записаны ${pupilsPhrase(toEnroll.length)}.${skipped}`,
   };
 }
 
@@ -811,15 +912,23 @@ type LessonFields = {
   notes: string;
 };
 
-function parseLessonFields(formData: FormData): LessonFields | { error: string } {
-  const studentId = String(formData.get("studentId") ?? "").trim();
+type LessonSchedule = {
+  courseId: string;
+  dateKey: string;
+  topic: string;
+  notes: string;
+};
+
+function parseLessonSchedule(
+  formData: FormData,
+): LessonSchedule | { error: string } {
   const courseId = String(formData.get("courseId") ?? "").trim();
   const dateKey = String(formData.get("date") ?? "").trim();
   const topic = String(formData.get("topic") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
 
-  if (!studentId || !courseId || !dateKey || !topic) {
-    return { error: "Укажите ученика, курс, дату и тему урока." };
+  if (!courseId || !dateKey || !topic) {
+    return { error: "Укажите курс, дату и тему урока." };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
     return { error: "Дата в формате YYYY-MM-DD." };
@@ -828,7 +937,23 @@ function parseLessonFields(formData: FormData): LessonFields | { error: string }
     return { error: "Тема — не длиннее 200 символов." };
   }
 
-  return { studentId, courseId, dateKey, topic, notes };
+  return { courseId, dateKey, topic, notes };
+}
+
+function parseLessonFields(formData: FormData): LessonFields | { error: string } {
+  const studentId = String(formData.get("studentId") ?? "").trim();
+  const schedule = parseLessonSchedule(formData);
+  if ("error" in schedule) {
+    if (!studentId) {
+      return { error: "Укажите ученика, курс, дату и тему урока." };
+    }
+    return schedule;
+  }
+  if (!studentId) {
+    return { error: "Укажите ученика, курс, дату и тему урока." };
+  }
+
+  return { studentId, ...schedule };
 }
 
 async function assertLessonTargets(studentId: string, courseId: string) {
@@ -871,31 +996,67 @@ export async function createLessonAction(
     return { error: "Нет доступа." };
   }
 
-  const parsed = parseLessonFields(formData);
-  if ("error" in parsed) {
-    return { error: parsed.error };
+  const studentIds = parseStudentIds(formData);
+  if (studentIds.length === 0) {
+    return { error: "Выберите хотя бы одного ученика." };
   }
 
-  const targets = await assertLessonTargets(parsed.studentId, parsed.courseId);
-  if ("error" in targets) {
-    return { error: targets.error };
+  const schedule = parseLessonSchedule(formData);
+  if ("error" in schedule) {
+    return { error: schedule.error };
   }
 
-  await prisma.lesson.create({
-    data: {
-      studentId: parsed.studentId,
-      courseId: parsed.courseId,
-      date: utcDateFromDayKey(parsed.dateKey),
-      topic: parsed.topic,
-      notes: parsed.notes || null,
+  const loaded = await loadSelectedStudents(studentIds);
+  if ("error" in loaded) {
+    return { error: loaded.error };
+  }
+
+  const course = await prisma.course.findUnique({
+    where: { id: schedule.courseId },
+    select: { id: true, title: true },
+  });
+  if (!course) {
+    return { error: "Курс не найден." };
+  }
+
+  const enrollments = await prisma.enrollment.findMany({
+    where: {
+      courseId: course.id,
+      studentId: { in: loaded.students.map((s) => s.id) },
     },
+    select: { studentId: true },
+  });
+  const enrolledIds = new Set(enrollments.map((row) => row.studentId));
+  const missing = loaded.students.filter((s) => !enrolledIds.has(s.id));
+  if (missing.length > 0) {
+    const names = missing.map((s) => s.displayName).join(", ");
+    return {
+      error:
+        missing.length === 1
+          ? `Сначала запишите ${names} на этот курс (вкладка «Курсы» или «Ученики»).`
+          : `Сначала запишите на этот курс: ${names}.`,
+    };
+  }
+
+  const date = utcDateFromDayKey(schedule.dateKey);
+  await prisma.lesson.createMany({
+    data: loaded.students.map((student) => ({
+      studentId: student.id,
+      courseId: course.id,
+      date,
+      topic: schedule.topic,
+      notes: schedule.notes || null,
+    })),
   });
 
   revalidatePath("/admin");
   revalidatePath("/");
   return {
     ok: true,
-    message: `Урок «${parsed.topic}» добавлен в календарь ${targets.student.displayName}.`,
+    message:
+      loaded.students.length === 1
+        ? `Урок «${schedule.topic}» добавлен в календарь ${loaded.students[0]!.displayName}.`
+        : `Урок «${schedule.topic}» добавлен в календари ${pupilsGenitive(loaded.students.length)}.`,
   };
 }
 

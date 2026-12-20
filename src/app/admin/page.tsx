@@ -28,8 +28,10 @@ import { AdminForm } from "@/components/admin-form";
 import { AdminTabs } from "@/components/admin-tabs";
 import { FileDropzone } from "@/components/file-dropzone";
 import { GoalProgressControl } from "@/components/goal-progress-control";
+import { LessonAssignFields } from "@/components/lesson-assign-fields";
 import { SiteNav } from "@/components/site-nav";
 import { StudentAccounts } from "@/components/student-accounts";
+import { StudentMultiPicker } from "@/components/student-multi-picker";
 import {
   getChestMissingReminders,
   listChestIssuesForAdmin,
@@ -41,6 +43,40 @@ import {
 } from "@/lib/moscow-time";
 import { prisma } from "@/lib/prisma";
 import { resolveHomeworkAttachment, uploadFileLabel } from "@/lib/uploads";
+
+function CourseEnrollBlock({
+  courseId,
+  students,
+}: {
+  courseId: string;
+  students: {
+    id: string;
+    login: string;
+    displayName: string;
+    schoolClass: string | null;
+  }[];
+}) {
+  if (students.length === 0) {
+    return (
+      <p className="admin-meta">Все ученики уже записаны на этот курс.</p>
+    );
+  }
+
+  return (
+    <AdminForm
+      action={enrollStudentAction}
+      submitLabel="Записать"
+      className="admin-form admin-form--inline"
+    >
+      <input type="hidden" name="courseId" value={courseId} />
+      <StudentMultiPicker
+        idPrefix={`enroll-${courseId}`}
+        students={students}
+        legend="Кого записать"
+      />
+    </AdminForm>
+  );
+}
 
 async function AdminBody() {
   const session = await auth();
@@ -167,6 +203,21 @@ async function AdminBody() {
   }));
 
   const courseOptions = courses.map((c) => ({ id: c.id, title: c.title }));
+
+  const pickStudents = students.map((s) => ({
+    id: s.id,
+    login: s.login,
+    displayName: s.displayName,
+    schoolClass: s.schoolClass,
+  }));
+
+  const lessonPickStudents = students.map((s) => ({
+    id: s.id,
+    login: s.login,
+    displayName: s.displayName,
+    schoolClass: s.schoolClass,
+    enrolledCourseIds: s.enrollments.map((e) => e.courseId),
+  }));
 
   const hwDone = homeworks.filter((hw) => hw.submissions.length > 0).length;
   const hwOpen = homeworks.length - hwDone;
@@ -435,38 +486,13 @@ async function AdminBody() {
                 )}
 
                 {students.length > 0 ? (
-                  <AdminForm
-                    action={enrollStudentAction}
-                    submitLabel="Записать ученика"
-                    className="admin-form admin-form--inline"
-                  >
-                    <input type="hidden" name="courseId" value={course.id} />
-                    <div className="field">
-                      <label htmlFor={`enroll-${course.id}`}>Ученик</label>
-                      <select
-                        id={`enroll-${course.id}`}
-                        name="studentId"
-                        required
-                        defaultValue=""
-                      >
-                        <option value="" disabled>
-                          Выберите ученика
-                        </option>
-                        {students
-                          .filter(
-                            (s) =>
-                              !course.enrollments.some(
-                                (e) => e.student.id === s.id,
-                              ),
-                          )
-                          .map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.displayName} ({s.login})
-                            </option>
-                          ))}
-                      </select>
-                    </div>
-                  </AdminForm>
+                  <CourseEnrollBlock
+                    courseId={course.id}
+                    students={pickStudents.filter(
+                      (s) =>
+                        !course.enrollments.some((e) => e.student.id === s.id),
+                    )}
+                  />
                 ) : null}
 
                 <div className="admin-item-actions">
@@ -618,46 +644,15 @@ async function AdminBody() {
         </p>
         <AdminCollapse summary="Добавить урок">
           <p className="admin-note">
-            Дата дня (без времени) — как в календаре. Ученик должен быть записан
-            на выбранный курс.
+            Дата дня (без времени) — как в календаре. Каждый выбранный ученик
+            должен быть записан на курс. Один урок можно сразу поставить
+            нескольким.
           </p>
           <AdminForm action={createLessonAction} submitLabel="Создать урок">
-            <div className="field">
-              <label htmlFor="lesson-student">Ученик</label>
-              <select
-                id="lesson-student"
-                name="studentId"
-                required
-                defaultValue=""
-              >
-                <option value="" disabled>
-                  Выберите ученика
-                </option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.displayName} ({s.login})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="lesson-course">Курс</label>
-              <select
-                id="lesson-course"
-                name="courseId"
-                required
-                defaultValue=""
-              >
-                <option value="" disabled>
-                  Выберите курс
-                </option>
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <LessonAssignFields
+              students={lessonPickStudents}
+              courses={courseOptions}
+            />
             <div className="field">
               <label htmlFor="lesson-date">Дата</label>
               <input id="lesson-date" name="date" type="date" required />
@@ -1014,24 +1009,11 @@ async function AdminBody() {
               action={createChestAssignmentAction}
               submitLabel="Сохранить выдачу"
             >
-              <div className="field">
-                <label htmlFor="chest-student">Ученик</label>
-                <select
-                  id="chest-student"
-                  name="studentId"
-                  required
-                  defaultValue=""
-                >
-                  <option value="" disabled>
-                    Выберите ученика
-                  </option>
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.displayName} ({s.login})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <StudentMultiPicker
+                idPrefix="chest"
+                students={pickStudents}
+                legend="Ученики"
+              />
               <div className="field">
                 <label htmlFor="chest-open">Дата открытия</label>
                 <select
@@ -1067,26 +1049,15 @@ async function AdminBody() {
           <AdminCollapse summary="Назначить ДЗ">
             <p className="admin-note">
               Обычные задания с датой для списка ученика (не сундук 10/20).
+              Одно задание можно сразу выдать нескольким ученикам — каждый
+              получит свою копию.
             </p>
             <AdminForm action={createHomeworkAction} submitLabel="Назначить ДЗ">
-              <div className="field">
-                <label htmlFor="hw-student">Ученик</label>
-                <select
-                  id="hw-student"
-                  name="studentId"
-                  required
-                  defaultValue=""
-                >
-                  <option value="" disabled>
-                    Выберите ученика
-                  </option>
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.displayName} ({s.login})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <StudentMultiPicker
+                idPrefix="hw"
+                students={pickStudents}
+                legend="Ученики"
+              />
               <div className="field">
                 <label htmlFor="hw-date">Дата</label>
                 <input id="hw-date" name="date" type="date" required />
@@ -1165,24 +1136,11 @@ async function AdminBody() {
           </h2>
           <AdminCollapse summary="Добавить цель">
             <AdminForm action={createGoalAction} submitLabel="Добавить цель">
-              <div className="field">
-                <label htmlFor="goal-student">Ученик</label>
-                <select
-                  id="goal-student"
-                  name="studentId"
-                  required
-                  defaultValue=""
-                >
-                  <option value="" disabled>
-                    Выберите ученика
-                  </option>
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.displayName} ({s.login})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <StudentMultiPicker
+                idPrefix="goal"
+                students={pickStudents}
+                legend="Ученики"
+              />
               <div className="field">
                 <label htmlFor="goal-title">Цель</label>
                 <input id="goal-title" name="title" required maxLength={200} />
