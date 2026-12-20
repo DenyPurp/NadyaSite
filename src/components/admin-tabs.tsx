@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { useAdminReportNav } from "@/components/admin-report-nav";
 
 export type AdminTabId =
   | "home"
@@ -44,6 +45,7 @@ function readTabFromHash(): AdminTabId | null {
 
 export function AdminTabs({ panels, defaultTab = "home" }: AdminTabsProps) {
   const [tab, setTab] = useState<AdminTabId>(defaultTab);
+  const { clearJumpChrome } = useAdminReportNav();
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -55,12 +57,16 @@ export function AdminTabs({ panels, defaultTab = "home" }: AdminTabsProps) {
     return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
-  const select = useCallback((id: AdminTabId) => {
-    setTab(id);
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `#${id}`);
-    }
-  }, []);
+  const select = useCallback(
+    (id: AdminTabId, fromTabClick = false) => {
+      setTab(id);
+      if (fromTabClick) clearJumpChrome();
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", `#${id}`);
+      }
+    },
+    [clearJumpChrome],
+  );
 
   function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const idx = TABS.findIndex((t) => t.id === tab);
@@ -69,7 +75,7 @@ export function AdminTabs({ panels, defaultTab = "home" }: AdminTabsProps) {
       event.preventDefault();
       const delta = event.key === "ArrowRight" ? 1 : -1;
       const next = TABS[(idx + delta + TABS.length) % TABS.length]!;
-      select(next.id);
+      select(next.id, true);
       const btn = event.currentTarget.querySelector<HTMLButtonElement>(
         `[data-tab="${next.id}"]`,
       );
@@ -100,7 +106,7 @@ export function AdminTabs({ panels, defaultTab = "home" }: AdminTabsProps) {
               className={
                 selected ? "admin-tab admin-tab--active" : "admin-tab"
               }
-              onClick={() => select(item.id)}
+              onClick={() => select(item.id, true)}
             >
               {item.label}
             </button>
