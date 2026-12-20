@@ -25,6 +25,13 @@ import {
 import { auth } from "@/auth";
 import { AdminCollapse } from "@/components/admin-collapse";
 import { AdminForm } from "@/components/admin-form";
+import {
+  AdminFilteredListLabel,
+  AdminStudentFilterBar,
+  AdminStudentFilterProvider,
+  AdminStudentFilterStatus,
+  AdminStudentScopedList,
+} from "@/components/admin-student-filter";
 import { AdminTabs } from "@/components/admin-tabs";
 import { FileDropzone } from "@/components/file-dropzone";
 import { GoalProgressControl } from "@/components/goal-progress-control";
@@ -147,11 +154,10 @@ async function AdminBody() {
             id: true,
             topic: true,
             date: true,
-            student: { select: { displayName: true } },
+            student: { select: { id: true, displayName: true, login: true } },
           },
         },
       },
-      take: 40,
     }),
     prisma.lesson.findMany({
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
@@ -159,12 +165,11 @@ async function AdminBody() {
         student: { select: { id: true, displayName: true, login: true } },
         course: { select: { id: true, title: true } },
       },
-      take: 80,
     }),
     prisma.homework.findMany({
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       include: {
-        student: { select: { displayName: true, login: true } },
+        student: { select: { id: true, displayName: true, login: true } },
         submissions: {
           orderBy: { submittedAt: "asc" },
           select: {
@@ -175,12 +180,12 @@ async function AdminBody() {
           },
         },
       },
-      take: 80,
     }),
     prisma.goal.findMany({
       orderBy: { createdAt: "desc" },
-      include: { student: { select: { displayName: true, login: true } } },
-      take: 40,
+      include: {
+        student: { select: { id: true, displayName: true, login: true } },
+      },
     }),
     prisma.enrollment.count(),
     listChestIssuesForAdmin(),
@@ -218,6 +223,25 @@ async function AdminBody() {
     schoolClass: s.schoolClass,
     enrolledCourseIds: s.enrollments.map((e) => e.courseId),
   }));
+
+  const courseStudentIds = new Map(
+    courses.map((course) => [
+      course.id,
+      course.enrollments.map((enrollment) => enrollment.student.id),
+    ]),
+  );
+
+  function materialStudentIds(mat: (typeof materials)[number]): string[] {
+    if (mat.lesson) return [mat.lesson.student.id];
+    if (mat.courseId) return courseStudentIds.get(mat.courseId) ?? [];
+    return [];
+  }
+
+  const lessonRowStudentIds = lessons.map((lesson) => [lesson.student.id]);
+  const homeworkRowStudentIds = homeworks.map((hw) => [hw.student.id]);
+  const goalRowStudentIds = goals.map((goal) => [goal.student.id]);
+  const materialRowStudentIds = materials.map((mat) => materialStudentIds(mat));
+  const chestRowStudentIds = chestIssues.map((issue) => [issue.studentId]);
 
   const hwDone = homeworks.filter((hw) => hw.submissions.length > 0).length;
   const hwOpen = homeworks.length - hwDone;
@@ -555,7 +579,8 @@ async function AdminBody() {
                   const day = lessonDateKey(lesson.date);
                   return (
                     <option key={lesson.id} value={lesson.id}>
-                      {day} · {lesson.student.displayName} · {lesson.topic} (
+                      {day} · {lesson.student.displayName} (
+                      {lesson.student.login}) · {lesson.topic} (
                       {lesson.course.title})
                     </option>
                   );
@@ -589,42 +614,62 @@ async function AdminBody() {
           </AdminForm>
         </AdminCollapse>
 
-        <ul className="admin-list admin-list--dense">
-          {materials.map((mat) => (
-            <li key={mat.id} className="admin-list-item admin-list-item--row">
-              <p className="admin-item-title">
-                {mat.title}
-                <span className="admin-meta">
-                  {" "}
-                  · {mat.type} · {mat.course?.title ?? "без курса"}
-                  {mat.lesson
-                    ? ` · урок ${lessonDateKey(mat.lesson.date)} (${mat.lesson.student.displayName})`
-                    : ""}
-                </span>
-              </p>
-              {mat.content ? (
-                <p className="admin-item-body">{mat.content}</p>
-              ) : null}
-              {mat.fileUrl ? (
-                <p className="admin-meta">
-                  Файл:{" "}
-                  <a href={mat.fileUrl} target="_blank" rel="noreferrer">
-                    {mat.fileUrl.split("/").pop()}
-                  </a>
-                </p>
-              ) : null}
-              <AdminForm
-                action={deleteMaterialAction}
-                submitLabel="Удалить"
-                danger
-                confirmMessage={`Удалить материал «${mat.title}»?`}
-                className="admin-form admin-form--row"
+        <AdminStudentFilterBar
+          id="materials-student-filter"
+          hint="Материал урока относится к ученику этого урока. Материал курса виден записанным на курс — фильтр оставляет и его."
+        />
+        <AdminStudentFilterStatus
+          total={materials.length}
+          rowStudentIds={materialRowStudentIds}
+        />
+        <AdminStudentScopedList
+          className="admin-list admin-list--dense"
+          emptyAll={
+            <p className="admin-note">Пока нет материалов — добавьте первый выше.</p>
+          }
+          emptyFiltered="У этого ученика пока нет материалов."
+          items={materials.map((mat) => ({
+            id: mat.id,
+            studentIds: materialStudentIds(mat),
+            node: (
+              <li
+                key={mat.id}
+                className="admin-list-item admin-list-item--row"
               >
-                <input type="hidden" name="id" value={mat.id} />
-              </AdminForm>
-            </li>
-          ))}
-        </ul>
+                <p className="admin-item-title">
+                  {mat.title}
+                  <span className="admin-meta">
+                    {" "}
+                    · {mat.type} · {mat.course?.title ?? "без курса"}
+                    {mat.lesson
+                      ? ` · урок ${lessonDateKey(mat.lesson.date)} · ${mat.lesson.student.displayName} (${mat.lesson.student.login})`
+                      : " · для всех записанных на курс"}
+                  </span>
+                </p>
+                {mat.content ? (
+                  <p className="admin-item-body">{mat.content}</p>
+                ) : null}
+                {mat.fileUrl ? (
+                  <p className="admin-meta">
+                    Файл:{" "}
+                    <a href={mat.fileUrl} target="_blank" rel="noreferrer">
+                      {mat.fileUrl.split("/").pop()}
+                    </a>
+                  </p>
+                ) : null}
+                <AdminForm
+                  action={deleteMaterialAction}
+                  submitLabel="Удалить"
+                  danger
+                  confirmMessage={`Удалить материал «${mat.title}»?`}
+                  className="admin-form admin-form--row"
+                >
+                  <input type="hidden" name="id" value={mat.id} />
+                </AdminForm>
+              </li>
+            ),
+          }))}
+        />
       </section>
     </div>
   );
@@ -687,11 +732,24 @@ async function AdminBody() {
         <h2 id="lessons-list-h" className="admin-section-title">
           Архив уроков
         </h2>
-        {lessons.length === 0 ? (
-          <p className="admin-note">Пока нет уроков — создайте первый выше.</p>
-        ) : (
-          <ul className="admin-list admin-list--hw admin-list--dense">
-            {lessons.map((lesson) => (
+        <AdminStudentFilterBar
+          id="lessons-student-filter"
+          hint="В списке имя и логин — так две Ксюши не сливаются в одну строку."
+        />
+        <AdminStudentFilterStatus
+          total={lessons.length}
+          rowStudentIds={lessonRowStudentIds}
+        />
+        <AdminStudentScopedList
+          className="admin-list admin-list--hw admin-list--dense"
+          emptyAll={
+            <p className="admin-note">Пока нет уроков — создайте первый выше.</p>
+          }
+          emptyFiltered="У этого ученика пока нет уроков."
+          items={lessons.map((lesson) => ({
+            id: lesson.id,
+            studentIds: [lesson.student.id],
+            node: (
               <li
                 key={lesson.id}
                 className="admin-list-item admin-list-item--row"
@@ -788,9 +846,9 @@ async function AdminBody() {
                   </AdminForm>
                 </details>
               </li>
-            ))}
-          </ul>
-        )}
+            ),
+          }))}
+        />
       </section>
     </div>
   );
@@ -798,6 +856,10 @@ async function AdminBody() {
   const homeworkPanel = (
     <div className="admin-hw-layout">
       <div className="admin-hw-main">
+        <AdminStudentFilterBar
+          id="homework-student-filter"
+          hint="Фильтр действует на выдачи 10 / 20 и на назначенные ДЗ. Имя и логин стоят в каждой строке."
+        />
         {chestReminders.length > 0 ? (
           <section
             className="admin-section admin-section--wide admin-chest-reminder"
@@ -826,16 +888,29 @@ async function AdminBody() {
         >
           <details className="admin-accordion">
             <summary className="admin-accordion-summary" id="chest-list-h">
-              Выдачи 10 / 20 ({chestIssues.length})
+              <AdminFilteredListLabel
+                prefix="Выдачи 10 / 20"
+                total={chestIssues.length}
+                rowStudentIds={chestRowStudentIds}
+              />
             </summary>
             <div className="admin-accordion-body">
-              {chestIssues.length === 0 ? (
-                <p className="admin-note">
-                  Пока нет выдач. Добавьте фото справа — дату 10 или 20.
-                </p>
-              ) : (
-                <ul className="admin-list admin-list--hw admin-list--dense">
-                  {chestIssues.map((issue) => (
+              <AdminStudentFilterStatus
+                total={chestIssues.length}
+                rowStudentIds={chestRowStudentIds}
+              />
+              <AdminStudentScopedList
+                className="admin-list admin-list--hw admin-list--dense"
+                emptyAll={
+                  <p className="admin-note">
+                    Пока нет выдач. Добавьте фото справа — дату 10 или 20.
+                  </p>
+                }
+                emptyFiltered="У этого ученика пока нет выдач 10 / 20."
+                items={chestIssues.map((issue) => ({
+                  id: issue.id,
+                  studentIds: [issue.studentId],
+                  node: (
                     <li
                       key={issue.id}
                       className="admin-list-item admin-list-item--row"
@@ -886,9 +961,9 @@ async function AdminBody() {
                         </AdminForm>
                       </div>
                     </li>
-                  ))}
-                </ul>
-              )}
+                  ),
+                }))}
+              />
             </div>
           </details>
         </section>
@@ -899,19 +974,32 @@ async function AdminBody() {
         >
           <details className="admin-accordion">
             <summary className="admin-accordion-summary" id="hw-list-h">
-              Назначенные ДЗ ({homeworks.length})
+              <AdminFilteredListLabel
+                prefix="Назначенные ДЗ"
+                total={homeworks.length}
+                rowStudentIds={homeworkRowStudentIds}
+              />
             </summary>
             <div className="admin-accordion-body">
-              {homeworks.length === 0 ? (
-                <p className="admin-note">Пока нет домашних заданий.</p>
-              ) : (
-                <ul className="admin-list admin-list--hw admin-list--dense">
-                  {homeworks.map((hw) => {
-                    const attachment = resolveHomeworkAttachment(
-                      hw.description,
-                      hw.fileUrl,
-                    );
-                    return (
+              <AdminStudentFilterStatus
+                total={homeworks.length}
+                rowStudentIds={homeworkRowStudentIds}
+              />
+              <AdminStudentScopedList
+                className="admin-list admin-list--hw admin-list--dense"
+                emptyAll={
+                  <p className="admin-note">Пока нет домашних заданий.</p>
+                }
+                emptyFiltered="У этого ученика пока нет домашних заданий."
+                items={homeworks.map((hw) => {
+                  const attachment = resolveHomeworkAttachment(
+                    hw.description,
+                    hw.fileUrl,
+                  );
+                  return {
+                    id: hw.id,
+                    studentIds: [hw.student.id],
+                    node: (
                       <li
                         key={hw.id}
                         className="admin-list-item admin-list-item--row"
@@ -983,10 +1071,10 @@ async function AdminBody() {
                           <input type="hidden" name="id" value={hw.id} />
                         </AdminForm>
                       </li>
-                    );
-                  })}
-                </ul>
-              )}
+                    ),
+                  };
+                })}
+              />
             </div>
           </details>
         </section>
@@ -1095,11 +1183,24 @@ async function AdminBody() {
           Ученик видит эти цели и процент на своём дашборде. Статус считается
           из прогресса: 0% — не начата, 1–99% — в процессе, 100% — достигнута.
         </p>
-        {goals.length === 0 ? (
-          <p className="admin-note">Пока нет целей — добавьте справа.</p>
-        ) : (
-          <ul className="admin-list admin-list--goals admin-list--dense">
-            {goals.map((goal) => (
+        <AdminStudentFilterBar
+          id="goals-student-filter"
+          hint="В списке имя и логин ученика, чтобы одинаковые имена не путались."
+        />
+        <AdminStudentFilterStatus
+          total={goals.length}
+          rowStudentIds={goalRowStudentIds}
+        />
+        <AdminStudentScopedList
+          className="admin-list admin-list--goals admin-list--dense"
+          emptyAll={
+            <p className="admin-note">Пока нет целей — добавьте справа.</p>
+          }
+          emptyFiltered="У этого ученика пока нет целей."
+          items={goals.map((goal) => ({
+            id: goal.id,
+            studentIds: [goal.student.id],
+            node: (
               <li key={goal.id} className="admin-list-item admin-goal-item">
                 <p className="admin-item-title">{goal.title}</p>
                 <p className="admin-meta">
@@ -1121,9 +1222,9 @@ async function AdminBody() {
                   }
                 />
               </li>
-            ))}
-          </ul>
-        )}
+            ),
+          }))}
+        />
       </section>
 
       <aside className="admin-goals-side">
@@ -1174,16 +1275,18 @@ async function AdminBody() {
         </p>
       </header>
 
-      <AdminTabs
-        panels={{
-          home: homePanel,
-          students: studentsPanel,
-          courses: coursesPanel,
-          lessons: lessonsPanel,
-          homework: homeworkPanel,
-          goals: goalsPanel,
-        }}
-      />
+      <AdminStudentFilterProvider students={pickStudents}>
+        <AdminTabs
+          panels={{
+            home: homePanel,
+            students: studentsPanel,
+            courses: coursesPanel,
+            lessons: lessonsPanel,
+            homework: homeworkPanel,
+            goals: goalsPanel,
+          }}
+        />
+      </AdminStudentFilterProvider>
     </div>
   );
 }
