@@ -75,6 +75,37 @@ export function resolveHomeworkAttachment(
   };
 }
 
+/**
+ * Homework edit: a newly uploaded teacher file replaces the attachment.
+ * An empty dropzone keeps the current file, including a legacy path that
+ * still lives only in the description.
+ */
+export function homeworkFileUrlAfterEdit(
+  uploadedUrl: string,
+  existingDescription: string | null,
+  existingFileUrl: string | null,
+): string | null {
+  const uploaded = uploadedUrl.trim();
+  if (uploaded) return uploaded;
+  return resolveHomeworkAttachment(existingDescription, existingFileUrl).fileUrl;
+}
+
+/**
+ * Material edit: a new upload or a new link replaces the stored URL.
+ * Leaving both empty keeps the file or link the material already has.
+ */
+export function materialFileUrlAfterEdit(
+  uploadedUrl: string,
+  linkUrl: string,
+  existingFileUrl: string | null,
+): string | null {
+  const uploaded = uploadedUrl.trim();
+  if (uploaded) return uploaded;
+  const link = linkUrl.trim();
+  if (link) return link;
+  return existingFileUrl?.trim() || null;
+}
+
 export function resolveUploadDiskPath(
   scope: string,
   fileName: string,

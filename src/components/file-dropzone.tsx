@@ -12,6 +12,8 @@ type FileDropzoneProps = {
   purpose?: "homework" | "material" | "chest";
   /** Required when purpose is homework (student attach). */
   homeworkId?: string;
+  /** Shown until a new file is chosen. Empty submit keeps the current file. */
+  currentFileLabel?: string;
   onUploaded?: (info: { url: string; fileName: string }) => void;
 };
 
@@ -26,6 +28,7 @@ export function FileDropzone({
   disabled = false,
   purpose,
   homeworkId,
+  currentFileLabel,
   onUploaded,
 }: FileDropzoneProps) {
   const inputId = useId();
@@ -123,14 +126,18 @@ export function FileDropzone({
         <p className="file-dropzone-hint">
           {uploading
             ? "Загружаем…"
-            : multiple
-              ? "Перетащите файлы сюда или нажмите, чтобы выбрать"
-              : "Перетащите файл сюда или нажмите, чтобы выбрать"}
+            : currentFileLabel
+              ? "Оставьте пустым, чтобы сохранить текущий файл"
+              : multiple
+                ? "Перетащите файлы сюда или нажмите, чтобы выбрать"
+                : "Перетащите файл сюда или нажмите, чтобы выбрать"}
         </p>
         {fileName ? (
           <p className="file-dropzone-name" aria-live="polite">
             {fileName}
           </p>
+        ) : currentFileLabel ? (
+          <p className="file-dropzone-name">Сейчас: {currentFileLabel}</p>
         ) : null}
         <input
           ref={inputRef}
