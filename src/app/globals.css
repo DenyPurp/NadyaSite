@@ -2466,6 +2466,23 @@ button.calendar-cell:not(:disabled):hover {
   background: color-mix(in srgb, var(--paper) 70%, white);
 }
 
+.admin-stat-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-stat:has(.admin-stat-link:hover),
+.admin-stat:has(.admin-stat-link:focus-visible) {
+  background: color-mix(in srgb, var(--moss-green) 16%, var(--paper));
+}
+
+.admin-stat-link:focus-visible {
+  outline: 2px solid var(--midnight-green);
+  outline-offset: 3px;
+}
+
 .admin-stat--wide {
   grid-column: 1 / -1;
 }
@@ -2664,6 +2681,60 @@ button.calendar-cell:not(:disabled):hover {
   flex-direction: column;
   gap: 0.35rem;
   color: var(--ink);
+}
+
+.admin-inline-jump {
+  color: var(--midnight-green);
+  font-weight: 650;
+  text-underline-offset: 0.15em;
+}
+
+.admin-inline-jump:hover {
+  color: var(--dark-green);
+}
+
+.admin-inline-jump:focus-visible {
+  outline: 2px solid var(--midnight-green);
+  outline-offset: 2px;
+}
+
+.admin-hw-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.admin-hw-status-btn {
+  appearance: none;
+  border: 1.5px solid color-mix(in srgb, var(--vine) 70%, var(--ink));
+  background: color-mix(in srgb, var(--paper) 80%, white);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+
+.admin-hw-status-btn--active {
+  background: var(--dark-green);
+  border-color: var(--dark-green);
+  color: var(--beige);
+}
+
+.admin-hw-status-btn:focus-visible {
+  outline: 2px solid var(--midnight-green);
+  outline-offset: 2px;
+}
+
+#admin-focus-courses,
+#admin-focus-materials,
+#admin-focus-lessons,
+#admin-focus-chest,
+#admin-focus-homework,
+#admin-focus-goals {
+  scroll-margin-top: 0.75rem;
 }
 
 .admin-hw-main {

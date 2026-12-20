@@ -25,7 +25,7 @@ type AdminStudentFilterValue = {
 const AdminStudentFilterContext =
   createContext<AdminStudentFilterValue | null>(null);
 
-function useAdminStudentFilter(): AdminStudentFilterValue {
+export function useAdminStudentFilter(): AdminStudentFilterValue {
   const value = useContext(AdminStudentFilterContext);
   if (!value) {
     throw new Error("AdminStudentFilterProvider is missing.");

@@ -15,6 +15,8 @@ type StudentMultiPickerProps = {
   idPrefix: string;
   legend?: string;
   emptyLabel?: string;
+  /** Pre-tick these students when the picker first mounts. */
+  defaultSelectedIds?: string[];
 };
 
 const UNCLASSED = "__none__";
@@ -33,11 +35,14 @@ export function StudentMultiPicker({
   idPrefix,
   legend = "Ученики",
   emptyLabel = "Нет учеников для выбора.",
+  defaultSelectedIds,
 }: StudentMultiPickerProps) {
   const reactId = useId();
   const prefix = `${idPrefix}-${reactId}`;
   const rootRef = useRef<HTMLFieldSetElement>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(defaultSelectedIds ?? []),
+  );
   const [classFilter, setClassFilter] = useState("");
 
   // React 19 form actions reset native fields after success, but controlled

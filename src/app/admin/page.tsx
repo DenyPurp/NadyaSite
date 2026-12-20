@@ -35,6 +35,17 @@ import {
   AdminStudentScopedList,
 } from "@/components/admin-student-filter";
 import { AdminTabs } from "@/components/admin-tabs";
+import {
+  AdminChestAssignCollapse,
+  AdminChestStudentPicker,
+  AdminFocusDetails,
+  AdminHomeworkFilterStatus,
+  AdminHomeworkListLabel,
+  AdminHomeworkScopedList,
+  AdminHomeworkStatusBar,
+  AdminReportJumpLink,
+  AdminReportNavProvider,
+} from "@/components/admin-report-nav";
 import { FileDropzone } from "@/components/file-dropzone";
 import { GoalProgressControl } from "@/components/goal-progress-control";
 import { LessonAssignFields } from "@/components/lesson-assign-fields";
@@ -240,10 +251,13 @@ async function AdminBody() {
   }
 
   const lessonRowStudentIds = lessons.map((lesson) => [lesson.student.id]);
-  const homeworkRowStudentIds = homeworks.map((hw) => [hw.student.id]);
   const goalRowStudentIds = goals.map((goal) => [goal.student.id]);
   const materialRowStudentIds = materials.map((mat) => materialStudentIds(mat));
   const chestRowStudentIds = chestIssues.map((issue) => [issue.studentId]);
+  const homeworkMeta = homeworks.map((hw) => ({
+    studentIds: [hw.student.id],
+    submitted: hw.submissions.length > 0,
+  }));
 
   const hwDone = homeworks.filter((hw) => hw.submissions.length > 0).length;
   const hwOpen = homeworks.length - hwDone;
@@ -265,13 +279,35 @@ async function AdminBody() {
           <p className="admin-note">
             До открытия {chestReminders[0]!.openLabel} нет фото у{" "}
             {chestReminders.length}{" "}
-            {chestReminders.length === 1 ? "ученика" : "учеников"}. Загрузите на
-            вкладке ДЗ.
+            {chestReminders.length === 1 ? "ученика" : "учеников"}.{" "}
+            <AdminReportJumpLink
+              className="admin-inline-jump"
+              jump={{
+                tab: "homework",
+                studentId: "",
+                focus: "chest",
+                chestStudentId: null,
+              }}
+            >
+              Открыть сундук 10 / 20
+            </AdminReportJumpLink>
+            .
           </p>
           <ul className="admin-chest-reminder-list">
             {chestReminders.map((r) => (
               <li key={r.studentId}>
-                {r.studentName} ({r.studentLogin})
+                <AdminReportJumpLink
+                  className="admin-inline-jump"
+                  jump={{
+                    tab: "homework",
+                    studentId: r.studentId,
+                    focus: "chest",
+                    chestStudentId: r.studentId,
+                  }}
+                  aria-label={`Открыть сундук для ${r.studentName} (${r.studentLogin})`}
+                >
+                  {r.studentName} ({r.studentLogin})
+                </AdminReportJumpLink>
               </li>
             ))}
           </ul>
@@ -289,59 +325,139 @@ async function AdminBody() {
         </p>
         <dl className="admin-stats">
           <div className="admin-stat">
-            <dt>Ученики</dt>
-            <dd>{students.length}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{ tab: "students", studentId: "" }}
+              aria-label={`Ученики: ${students.length}. Открыть список учеников`}
+            >
+              <dt>Ученики</dt>
+              <dd>{students.length}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>Курсы</dt>
-            <dd>{courses.length}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{ tab: "courses", studentId: "", focus: "courses" }}
+              aria-label={`Курсы: ${courses.length}. Открыть список курсов`}
+            >
+              <dt>Курсы</dt>
+              <dd>{courses.length}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>Записи на курсы</dt>
-            <dd>{enrollmentCount}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{ tab: "courses", studentId: "", focus: "courses" }}
+              aria-label={`Записи на курсы: ${enrollmentCount}. Открыть записи на курсы`}
+            >
+              <dt>Записи на курсы</dt>
+              <dd>{enrollmentCount}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>Материалы</dt>
-            <dd>{materials.length}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{ tab: "courses", studentId: "", focus: "materials" }}
+              aria-label={`Материалы: ${materials.length}. Открыть список материалов`}
+            >
+              <dt>Материалы</dt>
+              <dd>{materials.length}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>Уроки</dt>
-            <dd>{lessons.length}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{ tab: "lessons", studentId: "", focus: "lessons" }}
+              aria-label={`Уроки: ${lessons.length}. Открыть архив уроков`}
+            >
+              <dt>Уроки</dt>
+              <dd>{lessons.length}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>ДЗ открыто</dt>
-            <dd>{hwOpen}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{
+                tab: "homework",
+                studentId: "",
+                homeworkStatus: "open",
+                focus: "homework",
+              }}
+              aria-label={`ДЗ открыто: ${hwOpen}. Открыть список открытых домашних заданий`}
+            >
+              <dt>ДЗ открыто</dt>
+              <dd>{hwOpen}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>ДЗ сдано</dt>
-            <dd>{hwDone}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{
+                tab: "homework",
+                studentId: "",
+                homeworkStatus: "done",
+                focus: "homework",
+              }}
+              aria-label={`ДЗ сдано: ${hwDone}. Открыть список сданных домашних заданий`}
+            >
+              <dt>ДЗ сдано</dt>
+              <dd>{hwDone}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>Без фото 10/20</dt>
-            <dd>{chestReminders.length}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{
+                tab: "homework",
+                studentId: "",
+                focus: "chest",
+                chestStudentId: null,
+              }}
+              aria-label={`Без фото 10/20: ${chestReminders.length}. Открыть сундук 10/20`}
+            >
+              <dt>Без фото 10/20</dt>
+              <dd>{chestReminders.length}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat">
-            <dt>Цели</dt>
-            <dd>{goals.length}</dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{ tab: "goals", studentId: "", focus: "goals" }}
+              aria-label={`Цели: ${goals.length}. Открыть список целей`}
+            >
+              <dt>Цели</dt>
+              <dd>{goals.length}</dd>
+            </AdminReportJumpLink>
           </div>
           <div className="admin-stat admin-stat--wide">
-            <dt>Выполнение ДЗ (по вложениям)</dt>
-            <dd>
-              <div
-                className="admin-stat-bar"
-                role="progressbar"
-                aria-valuenow={hwCompletionPct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label="Доля сданных домашних заданий"
-              >
-                <span
-                  className="admin-stat-bar-fill"
-                  style={{ width: `${hwCompletionPct}%` }}
-                />
-              </div>
-              <span className="admin-stat-bar-label">{hwCompletionPct}%</span>
-            </dd>
+            <AdminReportJumpLink
+              className="admin-stat-link"
+              jump={{
+                tab: "homework",
+                studentId: "",
+                homeworkStatus: "all",
+                focus: "homework",
+              }}
+              aria-label={`Выполнение ДЗ: ${hwCompletionPct}%. Открыть список домашних заданий`}
+            >
+              <dt>Выполнение ДЗ (по вложениям)</dt>
+              <dd>
+                <div
+                  className="admin-stat-bar"
+                  role="progressbar"
+                  aria-valuenow={hwCompletionPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Доля сданных домашних заданий"
+                >
+                  <span
+                    className="admin-stat-bar-fill"
+                    style={{ width: `${hwCompletionPct}%` }}
+                  />
+                </div>
+                <span className="admin-stat-bar-label">{hwCompletionPct}%</span>
+              </dd>
+            </AdminReportJumpLink>
           </div>
         </dl>
       </section>
@@ -424,6 +540,7 @@ async function AdminBody() {
   const coursesPanel = (
     <div className="admin-grid">
       <section
+        id="admin-focus-courses"
         className="admin-section admin-section--compact"
         aria-labelledby="courses-h"
       >
@@ -544,6 +661,7 @@ async function AdminBody() {
       </section>
 
       <section
+        id="admin-focus-materials"
         className="admin-section admin-section--compact"
         aria-labelledby="materials-h"
       >
@@ -833,6 +951,7 @@ async function AdminBody() {
       </section>
 
       <section
+        id="admin-focus-lessons"
         className="admin-section admin-section--wide admin-section--compact"
         aria-labelledby="lessons-list-h"
       >
@@ -982,7 +1101,18 @@ async function AdminBody() {
             <ul className="admin-chest-reminder-list">
               {chestReminders.map((r) => (
                 <li key={r.studentId}>
-                  {r.studentName} ({r.studentLogin})
+                  <AdminReportJumpLink
+                    className="admin-inline-jump"
+                    jump={{
+                      tab: "homework",
+                      studentId: r.studentId,
+                      focus: "chest",
+                      chestStudentId: r.studentId,
+                    }}
+                    aria-label={`Открыть сундук для ${r.studentName} (${r.studentLogin})`}
+                  >
+                    {r.studentName} ({r.studentLogin})
+                  </AdminReportJumpLink>
                 </li>
               ))}
             </ul>
@@ -993,14 +1123,18 @@ async function AdminBody() {
           className="admin-section admin-section--wide admin-section--compact"
           aria-labelledby="chest-list-h"
         >
-          <details className="admin-accordion">
-            <summary className="admin-accordion-summary" id="chest-list-h">
+          <AdminFocusDetails
+            focusId="chest"
+            className="admin-accordion"
+            summaryId="chest-list-h"
+            summary={
               <AdminFilteredListLabel
                 prefix="Выдачи 10 / 20"
                 total={chestIssues.length}
                 rowStudentIds={chestRowStudentIds}
               />
-            </summary>
+            }
+          >
             <div className="admin-accordion-body">
               <AdminStudentFilterStatus
                 total={chestIssues.length}
@@ -1072,32 +1206,35 @@ async function AdminBody() {
                 }))}
               />
             </div>
-          </details>
+          </AdminFocusDetails>
         </section>
 
         <section
+          id="admin-focus-homework"
           className="admin-section admin-section--wide admin-section--compact"
           aria-labelledby="hw-list-h"
         >
-          <details className="admin-accordion">
-            <summary className="admin-accordion-summary" id="hw-list-h">
-              <AdminFilteredListLabel
+          <AdminFocusDetails
+            focusId="homework"
+            className="admin-accordion"
+            summaryId="hw-list-h"
+            summary={
+              <AdminHomeworkListLabel
                 prefix="Назначенные ДЗ"
-                total={homeworks.length}
-                rowStudentIds={homeworkRowStudentIds}
+                items={homeworkMeta}
               />
-            </summary>
+            }
+          >
             <div className="admin-accordion-body">
-              <AdminStudentFilterStatus
-                total={homeworks.length}
-                rowStudentIds={homeworkRowStudentIds}
-              />
-              <AdminStudentScopedList
+              <AdminHomeworkStatusBar />
+              <AdminHomeworkFilterStatus items={homeworkMeta} />
+              <AdminHomeworkScopedList
                 className="admin-list admin-list--hw admin-list--dense"
                 emptyAll={
                   <p className="admin-note">Пока нет домашних заданий.</p>
                 }
                 emptyFiltered="У этого ученика пока нет домашних заданий."
+                emptyStatus="В этом статусе домашних заданий нет."
                 items={homeworks.map((hw) => {
                   const attachment = resolveHomeworkAttachment(
                     hw.description,
@@ -1106,6 +1243,7 @@ async function AdminBody() {
                   return {
                     id: hw.id,
                     studentIds: [hw.student.id],
+                    submitted: hw.submissions.length > 0,
                     node: (
                       <li
                         key={hw.id}
@@ -1260,19 +1398,20 @@ async function AdminBody() {
                 })}
               />
             </div>
-          </details>
+          </AdminFocusDetails>
         </section>
       </div>
 
       <aside className="admin-hw-side">
         <section
+          id="admin-focus-chest"
           className="admin-section admin-section--compact"
           aria-labelledby="chest-add-h"
         >
           <h2 id="chest-add-h" className="admin-section-title">
             Сундук 10 / 20
           </h2>
-          <AdminCollapse summary="Добавить выдачу">
+          <AdminChestAssignCollapse>
             <p className="admin-note">
               Фото на календарный день 10 или 20 (Europe/Moscow). Ученик видит
               фото с дня открытия.
@@ -1281,11 +1420,7 @@ async function AdminBody() {
               action={createChestAssignmentAction}
               submitLabel="Сохранить выдачу"
             >
-              <StudentMultiPicker
-                idPrefix="chest"
-                students={pickStudents}
-                legend="Ученики"
-              />
+              <AdminChestStudentPicker students={pickStudents} />
               <div className="field">
                 <label htmlFor="chest-open">Дата открытия</label>
                 <select
@@ -1308,7 +1443,7 @@ async function AdminBody() {
                 accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
               />
             </AdminForm>
-          </AdminCollapse>
+          </AdminChestAssignCollapse>
         </section>
 
         <section
@@ -1357,6 +1492,7 @@ async function AdminBody() {
   const goalsPanel = (
     <div className="admin-goals-layout">
       <section
+        id="admin-focus-goals"
         className="admin-section admin-section--wide admin-section--compact"
         aria-labelledby="goals-list-h"
       >
@@ -1460,16 +1596,18 @@ async function AdminBody() {
       </header>
 
       <AdminStudentFilterProvider students={pickStudents}>
-        <AdminTabs
-          panels={{
-            home: homePanel,
-            students: studentsPanel,
-            courses: coursesPanel,
-            lessons: lessonsPanel,
-            homework: homeworkPanel,
-            goals: goalsPanel,
-          }}
-        />
+        <AdminReportNavProvider>
+          <AdminTabs
+            panels={{
+              home: homePanel,
+              students: studentsPanel,
+              courses: coursesPanel,
+              lessons: lessonsPanel,
+              homework: homeworkPanel,
+              goals: goalsPanel,
+            }}
+          />
+        </AdminReportNavProvider>
       </AdminStudentFilterProvider>
     </div>
   );
