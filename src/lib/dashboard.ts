@@ -9,6 +9,7 @@ import {
   getStudentMaterials,
   type StudentMaterialDTO,
 } from "@/lib/materials";
+import { resolveHomeworkAttachment } from "@/lib/uploads";
 
 export type HomeworkSubmissionDTO = {
   id: string;
@@ -22,6 +23,7 @@ export type HomeworkDTO = {
   dateKey: string;
   title: string;
   description: string | null;
+  fileUrl: string | null;
   submissions: HomeworkSubmissionDTO[];
 };
 
@@ -44,6 +46,7 @@ export async function getStudentHomework(
       date: true,
       title: true,
       description: true,
+      fileUrl: true,
       submissions: {
         where: { studentId },
         orderBy: { submittedAt: "asc" },
@@ -57,18 +60,22 @@ export async function getStudentHomework(
     },
   });
 
-  return rows.map((row) => ({
-    id: row.id,
-    dateKey: lessonDateKey(row.date),
-    title: row.title,
-    description: row.description,
-    submissions: row.submissions.map((s) => ({
-      id: s.id,
-      fileUrl: s.fileUrl,
-      fileName: s.fileName,
-      submittedAt: s.submittedAt.toISOString(),
-    })),
-  }));
+  return rows.map((row) => {
+    const attachment = resolveHomeworkAttachment(row.description, row.fileUrl);
+    return {
+      id: row.id,
+      dateKey: lessonDateKey(row.date),
+      title: row.title,
+      description: attachment.description,
+      fileUrl: attachment.fileUrl,
+      submissions: row.submissions.map((s) => ({
+        id: s.id,
+        fileUrl: s.fileUrl,
+        fileName: s.fileName,
+        submittedAt: s.submittedAt.toISOString(),
+      })),
+    };
+  });
 }
 
 export async function getStudentGoals(studentId: string): Promise<GoalDTO[]> {

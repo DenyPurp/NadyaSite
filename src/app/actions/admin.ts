@@ -276,16 +276,17 @@ export async function createHomeworkAction(
     return { error: "Ученик не найден." };
   }
 
-  const descriptionWithFile = [description, fileUrl ? `Файл: ${fileUrl}` : ""]
-    .filter(Boolean)
-    .join("\n");
+  if (fileUrl && !isSafeTeacherUploadUrl(fileUrl)) {
+    return { error: "Некорректный путь к загруженному файлу." };
+  }
 
   await prisma.homework.create({
     data: {
       studentId: student.id,
       date: utcDateFromDayKey(dateKey),
       title,
-      description: descriptionWithFile || null,
+      description: description || null,
+      fileUrl: fileUrl || null,
     },
   });
 
