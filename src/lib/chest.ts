@@ -150,12 +150,9 @@ export async function getStudentChest(
   return emptyChest(todayKey);
 }
 
-export async function listChestIssuesForAdmin(
-  take = 60,
-): Promise<AdminChestIssueDTO[]> {
+export async function listChestIssuesForAdmin(): Promise<AdminChestIssueDTO[]> {
   const rows = await prisma.assignmentIssue.findMany({
     orderBy: [{ issueDate: "desc" }, { createdAt: "desc" }],
-    take,
     include: {
       student: { select: { id: true, displayName: true, login: true } },
     },

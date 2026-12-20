@@ -2102,6 +2102,13 @@ button.calendar-cell:not(:disabled):hover {
   max-width: 28rem;
 }
 
+.admin-student-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.75rem;
+}
+
 .student-bulk-enroll {
   display: flex;
   flex-direction: column;
