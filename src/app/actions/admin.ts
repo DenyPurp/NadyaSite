@@ -13,7 +13,10 @@ import {
 import { prisma } from "@/lib/prisma";
 import {
   TEACHER_UPLOAD_SCOPE,
+  homeworkFileUrlAfterEdit,
   isSafeUploadApiUrl,
+  materialFileUrlAfterEdit,
+  resolveHomeworkAttachment,
 } from "@/lib/uploads";
 
 export type AdminActionState = {
@@ -283,6 +286,92 @@ export async function createMaterialAction(
   return { ok: true, message: "Материал добавлен." };
 }
 
+export async function updateMaterialAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim();
+  const typeRaw = String(formData.get("type") ?? "TEXT").trim();
+  const content = String(formData.get("content") ?? "").trim();
+  const uploadedUrl = String(formData.get("fileUrl") ?? "").trim();
+  const linkUrl = String(formData.get("linkUrl") ?? "").trim();
+  const courseId = String(formData.get("courseId") ?? "").trim();
+  const lessonId = String(formData.get("lessonId") ?? "").trim();
+
+  if (!id || !title || !courseId) {
+    return { error: "Укажите название и курс." };
+  }
+
+  const existing = await prisma.material.findUnique({
+    where: { id },
+    select: { id: true, fileUrl: true },
+  });
+  if (!existing) {
+    return { error: "Материал не найден." };
+  }
+
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    select: { id: true },
+  });
+  if (!course) {
+    return { error: "Курс не найден." };
+  }
+
+  let resolvedLessonId: string | null = null;
+  if (lessonId) {
+    const lesson = await prisma.lesson.findFirst({
+      where: { id: lessonId, courseId },
+      select: { id: true },
+    });
+    if (!lesson) {
+      return { error: "Урок не найден или не принадлежит этому курсу." };
+    }
+    resolvedLessonId = lesson.id;
+  }
+
+  let type =
+    typeRaw === "FILE" || typeRaw === "LINK" || typeRaw === "TEXT"
+      ? (typeRaw as MaterialType)
+      : MaterialType.TEXT;
+
+  if (uploadedUrl) {
+    if (!isSafeTeacherUploadUrl(uploadedUrl)) {
+      return { error: "Некорректный путь к загруженному файлу." };
+    }
+    type = MaterialType.FILE;
+  } else if (linkUrl && type === MaterialType.TEXT) {
+    type = MaterialType.LINK;
+  }
+
+  await prisma.material.update({
+    where: { id: existing.id },
+    data: {
+      title,
+      type,
+      content: content || null,
+      fileUrl: materialFileUrlAfterEdit(
+        uploadedUrl,
+        linkUrl,
+        existing.fileUrl,
+      ),
+      courseId,
+      lessonId: resolvedLessonId,
+    },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/materials");
+  revalidatePath("/student/materials");
+  return { ok: true, message: "Материал обновлён." };
+}
+
 export async function deleteMaterialAction(
   _prev: AdminActionState,
   formData: FormData,
@@ -355,6 +444,74 @@ export async function createHomeworkAction(
         ? "Домашнее задание добавлено."
         : `Домашнее задание назначено ${pupilsDative(loaded.students.length)}.`,
   };
+}
+
+/**
+ * Updates one assigned homework row in place. Submissions stay on that id.
+ * The teacher file stays unless the form sends a new upload.
+ */
+export async function updateHomeworkAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  if (!(await requireTeacher())) {
+    return { error: "Нет доступа." };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  const studentId = String(formData.get("studentId") ?? "").trim();
+  const dateKey = String(formData.get("date") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const uploadedUrl = String(formData.get("fileUrl") ?? "").trim();
+
+  if (!id || !studentId || !dateKey || !title) {
+    return { error: "Укажите ученика, дату и задание." };
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    return { error: "Дата в формате YYYY-MM-DD." };
+  }
+
+  const existing = await prisma.homework.findUnique({
+    where: { id },
+    select: { id: true, description: true, fileUrl: true },
+  });
+  if (!existing) {
+    return { error: "Задание не найдено." };
+  }
+
+  const loaded = await loadSelectedStudents([studentId]);
+  if ("error" in loaded) {
+    return { error: loaded.error };
+  }
+
+  if (uploadedUrl && !isSafeTeacherUploadUrl(uploadedUrl)) {
+    return { error: "Некорректный путь к загруженному файлу." };
+  }
+
+  const nextFileUrl = homeworkFileUrlAfterEdit(
+    uploadedUrl,
+    existing.description,
+    existing.fileUrl,
+  );
+  const cleanedDescription =
+    resolveHomeworkAttachment(description || null, null).description;
+
+  await prisma.homework.update({
+    where: { id: existing.id },
+    data: {
+      studentId: loaded.students[0]!.id,
+      date: utcDateFromDayKey(dateKey),
+      title,
+      description: cleanedDescription,
+      fileUrl: nextFileUrl,
+    },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+  return { ok: true, message: "Домашнее задание обновлено." };
 }
 
 export async function deleteHomeworkAction(

@@ -20,7 +20,9 @@ import {
   reopenChestAssignmentAction,
   unenrollStudentAction,
   updateCourseAction,
+  updateHomeworkAction,
   updateLessonAction,
+  updateMaterialAction,
 } from "@/app/actions/admin";
 import { auth } from "@/auth";
 import { AdminCollapse } from "@/components/admin-collapse";
@@ -657,15 +659,120 @@ async function AdminBody() {
                     </a>
                   </p>
                 ) : null}
-                <AdminForm
-                  action={deleteMaterialAction}
-                  submitLabel="Удалить"
-                  danger
-                  confirmMessage={`Удалить материал «${mat.title}»?`}
-                  className="admin-form admin-form--row"
-                >
-                  <input type="hidden" name="id" value={mat.id} />
-                </AdminForm>
+                <details className="admin-row-details">
+                  <summary>Изменить</summary>
+                  <AdminForm
+                    action={updateMaterialAction}
+                    submitLabel="Сохранить"
+                    className="admin-form admin-form--inline"
+                  >
+                    <input type="hidden" name="id" value={mat.id} />
+                    <div className="field">
+                      <label htmlFor={`mat-edit-course-${mat.id}`}>Курс</label>
+                      <select
+                        id={`mat-edit-course-${mat.id}`}
+                        name="courseId"
+                        required
+                        defaultValue={mat.courseId ?? ""}
+                      >
+                        <option value="" disabled>
+                          Выберите курс
+                        </option>
+                        {courses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`mat-edit-lesson-${mat.id}`}>
+                        Урок (необязательно)
+                      </label>
+                      <select
+                        id={`mat-edit-lesson-${mat.id}`}
+                        name="lessonId"
+                        defaultValue={mat.lessonId ?? ""}
+                      >
+                        <option value="">Только к курсу</option>
+                        {lessons.map((lesson) => {
+                          const day = lessonDateKey(lesson.date);
+                          return (
+                            <option key={lesson.id} value={lesson.id}>
+                              {day} · {lesson.student.displayName} (
+                              {lesson.student.login}) · {lesson.topic} (
+                              {lesson.course.title})
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`mat-edit-title-${mat.id}`}>Название</label>
+                      <input
+                        id={`mat-edit-title-${mat.id}`}
+                        name="title"
+                        required
+                        defaultValue={mat.title}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`mat-edit-type-${mat.id}`}>Тип</label>
+                      <select
+                        id={`mat-edit-type-${mat.id}`}
+                        name="type"
+                        defaultValue={mat.type}
+                      >
+                        <option value="TEXT">Текст</option>
+                        <option value="LINK">Ссылка</option>
+                        <option value="FILE">Файл</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`mat-edit-content-${mat.id}`}>
+                        Содержание
+                      </label>
+                      <textarea
+                        id={`mat-edit-content-${mat.id}`}
+                        name="content"
+                        rows={3}
+                        defaultValue={mat.content ?? ""}
+                      />
+                    </div>
+                    <FileDropzone
+                      label="Файл материала (перетащите или выберите)"
+                      name={`matEditFile-${mat.id}`}
+                      purpose="material"
+                      currentFileLabel={
+                        mat.type === "FILE" && mat.fileUrl
+                          ? uploadFileLabel(mat.fileUrl)
+                          : undefined
+                      }
+                    />
+                    <div className="field">
+                      <label htmlFor={`mat-edit-url-${mat.id}`}>
+                        Или URL файла / ссылки
+                      </label>
+                      <input
+                        id={`mat-edit-url-${mat.id}`}
+                        name="linkUrl"
+                        type="url"
+                        defaultValue={
+                          mat.type === "LINK" ? (mat.fileUrl ?? "") : ""
+                        }
+                      />
+                    </div>
+                  </AdminForm>
+                  <AdminForm
+                    action={deleteMaterialAction}
+                    submitLabel="Удалить"
+                    danger
+                    confirmMessage={`Удалить материал «${mat.title}»?`}
+                    className="admin-form admin-form--row"
+                  >
+                    <input type="hidden" name="id" value={mat.id} />
+                  </AdminForm>
+                </details>
               </li>
             ),
           }))}
@@ -1061,15 +1168,92 @@ async function AdminBody() {
                         ) : (
                           <p className="admin-meta">Вложений пока нет.</p>
                         )}
-                        <AdminForm
-                          action={deleteHomeworkAction}
-                          submitLabel="Удалить ДЗ"
-                          danger
-                          confirmMessage={`Удалить задание «${hw.title}»?`}
-                          className="admin-form admin-form--row"
-                        >
-                          <input type="hidden" name="id" value={hw.id} />
-                        </AdminForm>
+                        <details className="admin-row-details">
+                          <summary>Изменить</summary>
+                          <AdminForm
+                            action={updateHomeworkAction}
+                            submitLabel="Сохранить"
+                            className="admin-form admin-form--inline"
+                          >
+                            <input type="hidden" name="id" value={hw.id} />
+                            <div className="admin-form-grid">
+                              <div className="field">
+                                <label htmlFor={`hw-edit-date-${hw.id}`}>
+                                  Дата
+                                </label>
+                                <input
+                                  id={`hw-edit-date-${hw.id}`}
+                                  name="date"
+                                  type="date"
+                                  required
+                                  defaultValue={lessonDateKey(hw.date)}
+                                />
+                              </div>
+                              <div className="field">
+                                <label htmlFor={`hw-edit-stu-${hw.id}`}>
+                                  Ученик
+                                </label>
+                                <select
+                                  id={`hw-edit-stu-${hw.id}`}
+                                  name="studentId"
+                                  required
+                                  defaultValue={hw.student.id}
+                                >
+                                  {students.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                      {s.displayName} ({s.login})
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                            <div className="field">
+                              <label htmlFor={`hw-edit-title-${hw.id}`}>
+                                Задание
+                              </label>
+                              <input
+                                id={`hw-edit-title-${hw.id}`}
+                                name="title"
+                                required
+                                defaultValue={hw.title}
+                              />
+                            </div>
+                            <div className="field">
+                              <label htmlFor={`hw-edit-desc-${hw.id}`}>
+                                Комментарий
+                              </label>
+                              <textarea
+                                id={`hw-edit-desc-${hw.id}`}
+                                name="description"
+                                rows={2}
+                                defaultValue={attachment.description ?? ""}
+                              />
+                            </div>
+                            <FileDropzone
+                              label="Файл к заданию (необязательно)"
+                              name={`hwEditFile-${hw.id}`}
+                              purpose="homework"
+                              currentFileLabel={
+                                attachment.fileUrl
+                                  ? uploadFileLabel(attachment.fileUrl)
+                                  : undefined
+                              }
+                            />
+                            <p className="admin-note">
+                              Сдачи ученика сохраняются. Файл задания остаётся,
+                              пока не загрузите новый.
+                            </p>
+                          </AdminForm>
+                          <AdminForm
+                            action={deleteHomeworkAction}
+                            submitLabel="Удалить ДЗ"
+                            danger
+                            confirmMessage={`Удалить задание «${hw.title}»? Сдачи и файлы ученика тоже удалятся.`}
+                            className="admin-form admin-form--row"
+                          >
+                            <input type="hidden" name="id" value={hw.id} />
+                          </AdminForm>
+                        </details>
                       </li>
                     ),
                   };
